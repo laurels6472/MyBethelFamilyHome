@@ -23421,7 +23421,7 @@ function DKAModuleFull(_ref2) {
       padding: 14
     }
   }, (isTeacher && view !== 'plan' && view !== 'manual' && view !== 'teacher') ? React.createElement('div', null,
-    typeof CatchUpQuizCard === 'function' && React.createElement(CatchUpQuizCard, { key: 'cqall' + dayNum, day: dayNum, fixed: true }),
+    React.createElement(ClassroomDayHub, { key: 'hubV' + dayNum, day: dayNum }),
     React.createElement('div', { style: { display: 'flex', alignItems: 'center', gap: 8, margin: '8px 0 12px', background: 'rgba(121,134,203,.14)', border: '1px solid rgba(121,134,203,.4)', borderRadius: 14, padding: 8 } },
       React.createElement('button', { onClick: function () { var n = Math.max(1, dayNum - 1); setWeek(Math.ceil(n / 5)); setDay(((n - 1) % 5) + 1); }, style: { minWidth: 48, minHeight: 44, background: 'rgba(255,255,255,.12)', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 900, fontSize: 20, cursor: 'pointer' } }, '‹'),
       React.createElement('div', { style: { flex: 1, textAlign: 'center', color: '#fff', fontWeight: 900, fontSize: 16 } }, 'School day ' + dayNum + ' of 180' + (typeof ssDayLabel === 'function' ? ' · ' + ssDayLabel(dayNum) : '')),
@@ -40480,7 +40480,7 @@ function TeacherHome(props) {
       h('div', { style: { fontSize: 22, fontWeight: 900, color: '#fff' } }, '👩‍🏫 Mom / Teacher'),
       h('div', { style: { fontSize: 14, color: '#C5CAE9', lineHeight: 1.5 } }, 'Day ' + tday + ' · ' + ssDayLabel(tday) + (en ? ' · ' + en[3] : '') + '. What to say, how to say it, and the answers. Only you can see this.'),
       !props.day && h('div', { style: { fontSize: 13, color: '#FFB74D', marginTop: 4 } }, 'Daily lessons have not started yet, so this shows the last review day. Slide the days below to pick another.')),
-    typeof CatchUpQuizCard === 'function' && h(CatchUpQuizCard, { key: 'cqtop' + tday, day: tday, fixed: true }),
+    h(ClassroomDayHub, { key: 'hubT' + tday, day: tday }),
     h(SchoolDayPicker, { day: props.day, autoDay: props.autoDay, viewDay: props.viewDay, setViewDay: props.setViewDay, restart: props.restart, openSet: props.openSet, setSetOpen: props.setSetOpen }),
     h('div', { style: { fontSize: 13, fontWeight: 900, color: '#FFD54F', letterSpacing: 1, marginBottom: 6 } }, 'FOR WHICH CHILD?'),
     h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 } }, [{ id: 'all', name: 'All kids', emoji: '👨‍👩‍👧‍👦' }].concat(kids).map(function (k) { var on = k.id === tk; return h('button', { key: k.id, onClick: function () { setTk(k.id); }, style: { flex: 1, minWidth: 74, minHeight: 48, borderRadius: 14, border: '2px solid ' + (on ? '#FFD54F' : 'rgba(255,255,255,.18)'), background: on ? 'rgba(255,213,79,.18)' : 'rgba(255,255,255,.05)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer' } }, (k.emoji || '') + ' ' + k.name); })),
@@ -42641,6 +42641,56 @@ function MykahOneOnOne(props) {
   }
   return out.length ? h('div', null, out) : null;
 }
+
+// ═══ CLASSROOM DAY HUB: attendance → quiz (or the day's assignments) → Google Classroom, with a record of what was sent ═══
+var CH_KIDS = ['ryan', 'kayla', 'ashelyn', 'mykah'];
+function chToday() { var n = 1, now = tcIso(new Date()); try { while (n < 180 && tcIso(schoolDayDate(n + 1)) <= now) n++; } catch (e) {} return n; }
+function ClassroomDayHub(props) {
+  var h = React.createElement, day = props.day || 1, today = props.today || chToday(), iso = '';
+  try { iso = tcIso(schoolDayDate(day)); } catch (e) {}
+  var sS = fpDoc('school/cr_sent', {}), sent = sS[0] || {}, mark = sS[1];
+  var oS = React.useState(''), open = oS[0], setOpen = oS[1], mS = React.useState(''), msg = mS[0], setMsg = mS[1], stS = React.useState({}), st = stS[0], setSt = stS[1];
+  var hasQuiz = typeof CUQ_DOCS !== 'undefined' && !!CUQ_DOCS[day];
+  var names = {}; (typeof FAMILY !== 'undefined' ? FAMILY : []).forEach(function (p) { names[p.id] = p.name; });
+  var nm = function (id) { return names[id] || (id.charAt(0).toUpperCase() + id.slice(1)); };
+  function stamp(k) { mark('d' + day + '_' + k, { ts: Date.now() }); }
+  function when(k) { var r = sent['d' + day + '_' + k]; return r && r.ts ? new Date(r.ts).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : ''; }
+  function toggleMark(d, k) { var key = 'd' + d + '_' + k, r = sent[key]; mark(key, r && r.ts ? null : { ts: Date.now() }); }
+  function say(t) { setMsg(t); setTimeout(function () { setMsg(''); }, 5000); }
+  var recs = {}; CH_KIDS.forEach(function (id) { recs[id] = ktUse('attendance/' + iso + '/' + id, null)[0]; });
+  function stat(id) { return st[id] || (recs[id] && recs[id].status) || 'present'; }
+  var dtLink = typeof crDtFor === 'function' ? crDtFor(day) : 'https://wol.jw.org/en/wol/h/r1/lp-e';
+  function attText() {
+    var P = [], A = []; CH_KIDS.forEach(function (id) { var x = stat(id); (x === 'present' || x === 'late' ? P : A).push(nm(id) + (x === 'late' ? ' (late)' : x === 'present' ? '' : ' (' + x + ')')); });
+    return 'Attendance — Day ' + day + ' · ' + ssDayLabel(day) + '\n\nPresent: ' + (P.join(', ') || 'none') + '\nNot present: ' + (A.join(', ') || 'none') + '\n\nMorning worship: Daily Text · Song · Prayer · Dig Deeper discussion (about 15 minutes, together)\nDaily Text: ' + dtLink + '\n\nDiscovering Kids Academy';
+  }
+  function sendAtt() {
+    CH_KIDS.forEach(function (id) { try { syncSet('attendance/' + iso + '/' + id, Object.assign({ start: '', end: '', note: '' }, recs[id] || {}, { status: stat(id), by: window._currentPersonId || 'laurel', at: Date.now() })); } catch (e) {} });
+    stamp('att'); tdSend('Attendance — Day ' + day, attText(), say);
+  }
+  function workText() { var L = ['Class assignments — Day ' + day + ' · ' + ssDayLabel(day), '', 'Morning worship: Daily Text ' + dtLink, '']; CH_KIDS.forEach(function (id) { var t = (typeof DKA_STUDENT_TASKS !== 'undefined' && DKA_STUDENT_TASKS[id]) || ''; if (t) L.push(nm(id) + ': ' + t, ''); }); L.push('Answer in your own words. Turn in when done.'); return L.join('\n'); }
+  function chip(on, label, fn) { return h('button', { onClick: fn, style: { padding: '12px 14px', minHeight: 46, borderRadius: 12, fontWeight: 900, fontSize: 14, cursor: 'pointer', color: on ? '#000' : '#fff', background: on ? '#FFD54F' : 'rgba(255,255,255,.1)', border: '2px solid ' + (on ? '#FFD54F' : 'rgba(255,255,255,.25)') } }, label); }
+  function sentLine(k) { var w = when(k); return h('div', { style: { fontSize: 13, fontWeight: 800, color: w ? '#7be3ae' : '#FFB74D', marginTop: 6 } }, w ? '✅ Sent ' + w : '⏳ Not sent yet', ' ', h('button', { onClick: function () { toggleMark(day, k); }, style: { background: 'rgba(255,255,255,.1)', color: '#fff', border: 'none', borderRadius: 8, padding: '4px 8px', fontSize: 12, cursor: 'pointer', marginLeft: 6 } }, w ? 'undo' : 'I sent it')); }
+  var box = { background: 'rgba(121,134,203,.14)', border: '2px solid rgba(121,134,203,.5)', borderRadius: 16, padding: 12, marginBottom: 10 };
+  var big = function (bg, fn, t) { return h('button', { onClick: fn, style: { display: 'block', width: '100%', minHeight: 56, background: bg, color: '#fff', border: 'none', borderRadius: 14, fontWeight: 900, fontSize: 16, cursor: 'pointer', textAlign: 'left', padding: '12px 14px' } }, t); };
+  return h('div', null,
+    msg && h('div', { style: { position: 'fixed', left: 12, right: 12, bottom: 78, zIndex: 99999, background: '#4CAF82', color: '#000', borderRadius: 14, padding: '14px 16px', fontWeight: 900, fontSize: 16, textAlign: 'center' } }, msg),
+    h('div', { style: box },
+      h('div', { style: { fontSize: 14, fontWeight: 900, color: '#C5CAE9', marginBottom: 6 } }, '1️⃣ Attendance · Day ' + day + ' · ' + ssDayLabel(day)),
+      big('#7986CB', function () { setOpen(open === 'att' ? '' : 'att'); }, '📋 Take attendance + morning worship' + (when('att') ? '  ✅' : '')),
+      open === 'att' && h('div', { style: { marginTop: 8 } },
+        CH_KIDS.map(function (id) { return h('div', { key: id, style: { display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 } }, h('div', { style: { width: 70, fontWeight: 900, color: '#fff' } }, nm(id)), [['present', '✅ Here'], ['late', '⏰ Late'], ['absent', '❌ Out'], ['excused', '📝 Excused']].map(function (o) { return h('span', { key: o[0] }, chip(stat(id) === o[0], o[1], function () { setSt(function (c) { var n = Object.assign({}, c); n[id] = o[0]; return n; }); })); })); }),
+        h('div', { style: { fontSize: 12, color: '#C5CAE9', margin: '4px 0 8px', lineHeight: 1.5 } }, 'This also sends: morning worship (Daily Text, song, prayer, Dig Deeper) and the Daily Text link.'),
+        big('#1A73E8', sendAtt, '🎓 Save attendance + send to Google Classroom')),
+      sentLine('att')),
+    hasQuiz
+      ? h('div', { style: box }, h('div', { style: { fontSize: 14, fontWeight: 900, color: '#C5CAE9', marginBottom: 6 } }, '2️⃣ Kids’ quiz → Google Classroom'), typeof CatchUpQuizCard === 'function' && h(CatchUpQuizCard, { key: 'hubq' + day, day: day, fixed: true }), sentLine('quiz'))
+      : h('div', { style: box }, h('div', { style: { fontSize: 14, fontWeight: 900, color: '#C5CAE9', marginBottom: 6 } }, '2️⃣ No quiz today — send the class assignments'), big('#1A73E8', function () { stamp('work'); tdSend('Class assignments — Day ' + day, workText(), say); }, '📚 Send today’s class assignments to Classroom'), sentLine('work')),
+    h('div', { style: { marginBottom: 12 } }, big('rgba(255,255,255,.08)', function () { setOpen(open === 'log' ? '' : 'log'); }, (open === 'log' ? '▾ ' : '▸ ') + '📊 What I have sent to Classroom (Day 1 – ' + today + ')'),
+      open === 'log' && h('div', { style: { marginTop: 8, background: 'rgba(255,255,255,.05)', borderRadius: 12, padding: 8, maxHeight: 420, overflowY: 'auto' } },
+        h('div', { style: { fontSize: 12, color: '#C5CAE9', marginBottom: 6 } }, 'Tap a box to mark it sent or not sent. A = attendance · Q = quiz · W = assignments.'),
+        (function () { var rows = []; for (var d = today; d >= 1; d--) (function (d) { var q = typeof CUQ_DOCS !== 'undefined' && !!CUQ_DOCS[d]; rows.push(h('div', { key: d, style: { display: 'flex', alignItems: 'center', gap: 6, padding: '5px 4px', borderBottom: '1px solid rgba(255,255,255,.06)' } }, h('div', { style: { flex: 1, color: '#fff', fontSize: 13, fontWeight: 800 } }, 'Day ' + d + ' · ' + ssDayLabel(d)), [['att', 'A'], [q ? 'quiz' : 'work', q ? 'Q' : 'W']].map(function (c) { var on = !!(sent['d' + d + '_' + c[0]] || {}).ts; return h('button', { key: c[0], onClick: function () { toggleMark(d, c[0]); }, style: { width: 44, height: 40, borderRadius: 10, fontWeight: 900, fontSize: 14, cursor: 'pointer', border: 'none', background: on ? '#4CAF82' : 'rgba(255,255,255,.12)', color: on ? '#000' : '#bbb' } }, on ? '✓ ' + c[1] : c[1]); }))); })(d); return rows; })())));
+}
 var FIND_ITEMS = [
   ['📅', 'Teacher Day — manual + quiz to Classroom', 'teacher manual quiz classroom docs script lesson answer key send', { dka: 'manual' }, 'admin'],
   ['📋', 'Attendance (catch up a block of days)', 'attendance absent present days bulk record', { dka: 'attendance' }, 'any'],
@@ -43159,7 +43209,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v282';
+var FM_BUILD = 'v283';
 (function () {
   function stamp() {
     try {
