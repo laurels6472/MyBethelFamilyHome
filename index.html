@@ -32148,23 +32148,26 @@ function StartMyDay(props) {
   }
   function mFmt(m) { var hh = Math.floor(m / 60), mm = m % 60; return (hh % 12 || 12) + ':' + ('0' + mm).slice(-2) + (hh >= 12 ? ' PM' : ' AM'); }
   var lateEl = lsM ? h('div', { style: { background: 'rgba(255,213,79,.14)', border: '2px solid #FFD54F', borderRadius: 16, padding: 14, marginBottom: 12 } },
-      h('div', { style: { fontSize: 18, fontWeight: 900, color: '#FFD54F' } }, '🤒 Sick day — late start'),
+      h('div', { style: { fontSize: 18, fontWeight: 900, color: '#FFD54F' } }, (sd.lateStart && sd.lateStart.sick ? '🤒 Sick day — late start' : '⏰ Late start — your day was moved to ' + mFmt(lsM))),
       h('div', { style: { fontSize: 16, color: '#fff', margin: '4px 0', lineHeight: 1.4 } }, isKid || !isAdm ? (sd.dayStart ? 'Take it easy. School is moved later today.' : 'Rest and drink water. Your day starts at ' + mFmt(lsM) + '. Tap Start my day when you are up.') : 'Everyone starts at ' + mFmt(lsM) + '. School is moved later, and nobody is marked late today.'),
-      isAdm && h('button', { onClick: function () { setLate(null); }, style: { background: 'rgba(255,255,255,.14)', color: '#fff', border: 'none', borderRadius: 12, padding: '10px 14px', fontWeight: 800, fontSize: 14, cursor: 'pointer' } }, '↩ Back to a normal day'))
+      isAdm && sd.lateStart && sd.lateStart.sick && h('button', { onClick: function () { setLate(null); }, style: { background: 'rgba(255,255,255,.14)', color: '#fff', border: 'none', borderRadius: 12, padding: '10px 14px', fontWeight: 800, fontSize: 14, cursor: 'pointer' } }, '↩ Back to a normal day'))
     : (isAdm && h('div', { style: { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.18)', borderRadius: 16, padding: 12, marginBottom: 12 } },
       h('div', { style: { fontSize: 15, fontWeight: 900, color: '#fff', marginBottom: 6 } }, '🤒 Sick day? Start the whole family late'),
+      h('button', { onClick: function () { var n0 = new Date(); setLate(Math.max(480, n0.getHours() * 60 + n0.getMinutes())); }, style: { display: 'block', width: '100%', background: '#FFD54F', color: '#000', border: 'none', borderRadius: 12, padding: '14px', fontWeight: 900, fontSize: 16, cursor: 'pointer', marginBottom: 8 } }, '🤒 Sick day — start everything from right now'),
+      h('div', { style: { fontSize: 12, color: '#c8c8d8', marginBottom: 4 } }, 'Or pick a time:'),
       h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, [510, 540, 570, 600, 660].map(function (m) { return h('button', { key: m, onClick: function () { setLate(m); }, style: { background: '#FFD54F', color: '#000', border: 'none', borderRadius: 12, padding: '10px 12px', fontWeight: 900, fontSize: 14, cursor: 'pointer' } }, mFmt(m)); }))));
   return h('div', { style: { padding: '8px 14px 24px' } },
     h('div', { style: { fontSize: 24, fontWeight: 900, color: '#fff' } }, greet + (nm ? ', ' + nm : '') + '! 👋'),
     h('div', { style: { fontSize: 14, color: '#c8c8d8', margin: '2px 0 10px' } }, new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })),
     lateEl,
     h('div', { style: { fontSize: 10, color: 'rgba(255,255,255,.35)', textAlign: 'right', marginTop: -6, marginBottom: 6 } }, 'app ' + FM_BUILD),
-    !isKid && clocked && kidGlanceEl,
+    !isKid && clocked && h(NowBanner, { personId: pid, name: nm, sessions: props.sessions, bar: false }),
     isKid && typeof ScreenUnlock === 'function' && h(ScreenUnlock, { pid: pid, name: nm }),
     lateModal,
     typeof BigCatchPrompt === 'function' && h(BigCatchPrompt, { isAdmin: props.role === 'parent', personId: pid, onOpen: function () { try { window._workStart = 'school'; if (typeof nvGet === 'function') nvSet('dka', Object.assign({}, nvGet('dka', null) || {}, { view: 'catchup' })); } catch (e) {} props.onSwitchTab && props.onSwitchTab('work'); } }),
-    false && typeof MySchedule === 'function' && !isKid && h(MySchedule, { personId: pid, name: nm, sessions: props.sessions, onUpdate: props.onUpdate, schedHook: props.schedHook, clocked: clocked, ready: ready, role: props.role, addNotif: props.addNotif, onGo: function (t) { props.onSwitchTab && props.onSwitchTab(t); } }),
+    typeof MySchedule === 'function' && !isKid && h(MySchedule, { personId: pid, name: nm, sessions: props.sessions, onUpdate: props.onUpdate, schedHook: props.schedHook, clocked: clocked, ready: ready, role: props.role, addNotif: props.addNotif, onGo: function (t) { props.onSwitchTab && props.onSwitchTab(t); } }),
     sd.dayEnd && h('div', { style: { background: 'rgba(76,175,130,.18)', border: '2px solid #4CAF82', borderRadius: 16, padding: 14, marginBottom: 12, color: '#fff' } }, h('div', { style: { fontSize: 17, fontWeight: 900 } }, '🎉 Day complete' + (nm ? ', ' + nm : '') + '!'), h('div', { style: { fontSize: 13, color: '#d8f0e2', marginTop: 4, lineHeight: 1.5 } }, 'You ended your day at ' + tm(sd.dayEnd) + '. Your time is saved for Mom & Dad to review. Start My Day clears itself and is ready fresh tomorrow morning.')),
+    !isKid && clocked && kidGlanceEl,
     // ── 1. START MY DAY (drop-down) ──
     !isKid && h('div', { id: 'fm-step-1' }, box(s1, h('div', null,
       secHead(startOpen, '⏱', '1. Start my day', clocked ? 'Day started at ' + tm(sd.dayStart) + ' ✔' : 'Tap here, then the green button', s1, function () { setStOpen(!startOpen); }),
@@ -43123,7 +43126,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v276';
+var FM_BUILD = 'v277';
 (function () {
   function stamp() {
     try {
