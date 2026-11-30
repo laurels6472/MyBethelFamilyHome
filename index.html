@@ -40214,6 +40214,28 @@ function ssLessonDay(rs) {
 }
 function ssDayLabelShort(n) { try { return schoolDayDate(n).toLocaleDateString([], { month: 'short', day: 'numeric' }); } catch (e) { return ''; } }
 function ssDayLabel(n) { try { return typeof schoolDayDate === 'function' ? schoolDayDate(n).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) : ''; } catch (e) { return ''; } }
+// ── TOP OF THE SCHOOL SCREEN (admin): Mykah 1:1 reading, 180 days, Google Classroom — three dropdowns above the student row ──
+function TopDrop(props) {
+  var h = React.createElement, key = 'td_' + props.id; window._foldMem = window._foldMem || {};
+  var oS = React.useState(window._foldMem[key] === true), open = oS[0], setOpen = oS[1];
+  function tog() { var n = !open; setOpen(n); window._foldMem[key] = n; }
+  return h('div', { style: { marginBottom: 10 } },
+    h('button', { onClick: tog, 'aria-expanded': open, style: { width: '100%', textAlign: 'left', display: 'flex', alignItems: 'center', gap: 10, background: props.bg, border: '2px solid ' + props.bd, borderRadius: 16, color: '#fff', cursor: 'pointer', padding: '12px 14px', minHeight: 60 } },
+      h('div', { style: { fontSize: 26 } }, props.icon),
+      h('div', { style: { flex: 1 } }, h('div', { style: { fontSize: 17, fontWeight: 900 } }, props.title), props.sub ? h('div', { style: { fontSize: 13, color: props.subColor || '#C5CAE9', marginTop: 2, fontWeight: 700 } }, props.sub) : null),
+      h('div', { style: { fontSize: 20, color: '#C5CAE9' } }, open ? '▲' : '▼')),
+    open && h('div', { style: { marginTop: 8 } }, props.children));
+}
+function SchoolTopDrops(props) {
+  var h = React.createElement, day = props.day, sent = fpDoc('school/cr_sent2', {})[0] || {};
+  var ids = CH_CLASSES.map(function (c) { return c[0]; }).concat(CH_MORE.map(function (c) { return c[0]; }));
+  var n = ids.filter(function (c) { return !!(sent['d' + day + '_' + c] || {}).ts; }).length;
+  var M = fpDoc('school/mykah1on1', {})[0] || {}, mt = M[mkIso()], done = !!(mt && typeof mt === 'object' && mt.done);
+  return h('div', { style: { marginBottom: 4 } },
+    typeof MykahOneOnOne === 'function' && h(TopDrop, { id: 'one', icon: '🧒', title: 'Mykah’s 1:1 reading', sub: done ? '✅ Done today' : 'Not done yet today · 10:25', subColor: done ? '#81C784' : '#FFB74D', bg: 'rgba(255,138,101,.14)', bd: 'rgba(255,138,101,.6)' }, h(MykahOneOnOne, { sid: 'teacher', admin: true, day: day })),
+    h(SchoolDayPicker, props.pk),
+    h(TopDrop, { id: 'cls', icon: '📬', title: 'Google Classroom — Day ' + day, sub: n + ' of 9 sent · ' + ssDayLabel(day), subColor: n === 9 ? '#7be3ae' : '#FFD54F', bg: 'rgba(26,115,232,.16)', bd: 'rgba(26,115,232,.65)' }, h(ClassroomDayHub, { key: 'hubT' + day, day: day })));
+}
 function SchoolSimple(props) {
   var h = React.createElement, kids = ssKids(), admin = !!props.isAdmin;
   var rsS = ktUse('school/restart', null), rsv = rsS[0] || {}, restart = ((rsv.date === '2026-10-26' || rsv.date === '2026-10-21') && (+rsv.day || 12) === 12) ? { date: '2026-11-02', day: 20 } : { date: rsv.date || '2026-11-02', day: +rsv.day || 20 };
@@ -40245,7 +40267,8 @@ function SchoolSimple(props) {
       h('div', { style: { fontSize: 20 } }, k.emoji || '🎓'), h('div', { style: { fontSize: 13, fontWeight: 900 } }, k.name), h('div', { style: { fontSize: 11, color: dn === ls.length && ls.length ? '#81C784' : '#c8c8d8' } }, (day ? dn + '/' + ls.length : 'quiz') + ' ' + flag));
   }
   return h('div', { style: { padding: '12px 14px 28px' } },
-    admin && h('div', { style: { display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' } }, [allChip(), teacherChip()].concat(kids.map(chip))),
+    admin && h(SchoolTopDrops, { day: day || Math.max(1, restart.day - 1), pk: { day: day, autoDay: autoDay, viewDay: viewDay, setViewDay: setViewDay, restart: restart, openSet: stS[0], setSetOpen: setSetOpen } }),
+    admin && h('div', { style: { display: 'flex', gap: 6, marginBottom: 12, flexWrap: 'wrap' } }, [teacherChip(), allChip()].concat(kids.map(chip))),
     admin && (teacherMode || allMode) && viewDay == null && props.personId && typeof SchoolTimeline === 'function' && h(SchoolTimeline, { sid: props.personId, admin: false, teacher: true, schoolDay: day, sessions: props.sessions, onUpdate: props.onUpdate }),
     allMode && h(SchoolAllStudents, { day: day, kids: kids, prog: prog, ti: ti, allSub: allSub, viewDay: viewDay, autoDay: autoDay, setViewDay: setViewDay, restart: restart, openSet: setOpenSet, setSetOpen: setSetOpen, onPick: function (id) { setSel(id); } }),
     teacherMode && h(TeacherHome, { day: day, restart: restart, autoDay: autoDay, viewDay: viewDay, setViewDay: setViewDay, openSet: setOpenSet, setSetOpen: setSetOpen, onAdv: props.onAdv }),
@@ -40254,11 +40277,10 @@ function SchoolSimple(props) {
       day ? h('div', { style: { fontSize: 15, fontWeight: 900, color: dayColor(day) } }, 'Day ' + day + ' · ' + (viewDay != null && day !== autoDay ? ssDayLabel(day) : new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })) + (lessons.length && !QD ? ' · ' + nDone + ' of ' + lessons.length + ' lessons done' : ''))
         : h('div', { style: { fontSize: 14, color: '#FFD54F', fontWeight: 700, lineHeight: 1.5 } }, 'Review quiz first. Regular lessons begin Monday, ' + new Date(restart.date + 'T12:00:00').toLocaleDateString([], { month: 'long', day: 'numeric' }) + '.'),
       lessons.length > 0 && !QD && h('div', { style: { height: 8, background: 'rgba(255,255,255,.12)', borderRadius: 4, overflow: 'hidden', marginTop: 6 } }, h('div', { style: { height: '100%', width: (nDone / lessons.length * 100) + '%', background: '#4CAF82', transition: 'width .4s' } }))),
-    single && typeof MykahOneOnOne === 'function' && h(MykahOneOnOne, { sid: sid, admin: admin, day: day }),
+    single && !admin && typeof MykahOneOnOne === 'function' && h(MykahOneOnOne, { sid: sid, admin: admin, day: day }),
     !admin && autoDay && !lockS[0] && autoDay > 1 && h(KidPastDays, { day: day, autoDay: autoDay, setViewDay: setViewDay }),
     admin && h(PastLockToggle, null),
     admin && typeof SchoolAutoToggle === 'function' && h(SchoolAutoToggle, null),
-    admin && single && h(SchoolDayPicker, { day: day, autoDay: autoDay, viewDay: viewDay, setViewDay: setViewDay, restart: restart, openSet: setOpenSet, setSetOpen: setSetOpen }),
     admin && single && day && h(TeacherLessonCard, { day: day, onAdv: props.onAdv }),
     single && viewDay == null && typeof SchoolTimeline === 'function' && h(SchoolTimeline, { sid: sid, admin: admin, sessions: props.sessions, onUpdate: props.onUpdate }),
     single && !QD && h(SchoolCatchCard, { sid: sid, admin: admin, sessions: props.sessions, onUpdate: props.onUpdate }),
@@ -40480,12 +40502,9 @@ function TeacherHome(props) {
       h('div', { style: { fontSize: 22, fontWeight: 900, color: '#fff' } }, '👩‍🏫 Mom / Teacher'),
       h('div', { style: { fontSize: 14, color: '#C5CAE9', lineHeight: 1.5 } }, 'Day ' + tday + ' · ' + ssDayLabel(tday) + (en ? ' · ' + en[3] : '') + '. What to say, how to say it, and the answers. Only you can see this.'),
       !props.day && h('div', { style: { fontSize: 13, color: '#FFB74D', marginTop: 4 } }, 'Daily lessons have not started yet, so this shows the last review day. Slide the days below to pick another.')),
-    h(ClassroomDayHub, { key: 'hubT' + tday, day: tday }),
-    h(SchoolDayPicker, { day: props.day, autoDay: props.autoDay, viewDay: props.viewDay, setViewDay: props.setViewDay, restart: props.restart, openSet: props.openSet, setSetOpen: props.setSetOpen }),
     h('div', { style: { fontSize: 13, fontWeight: 900, color: '#FFD54F', letterSpacing: 1, marginBottom: 6 } }, 'FOR WHICH CHILD?'),
     h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 } }, [{ id: 'all', name: 'All kids', emoji: '👨‍👩‍👧‍👦' }].concat(kids).map(function (k) { var on = k.id === tk; return h('button', { key: k.id, onClick: function () { setTk(k.id); }, style: { flex: 1, minWidth: 74, minHeight: 48, borderRadius: 14, border: '2px solid ' + (on ? '#FFD54F' : 'rgba(255,255,255,.18)'), background: on ? 'rgba(255,213,79,.18)' : 'rgba(255,255,255,.05)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer' } }, (k.emoji || '') + ' ' + k.name); })),
     props.onAdv && h('button', { onClick: function () { props.onAdv('manual'); }, style: { width: '100%', minHeight: 60, background: '#1A73E8', color: '#fff', border: 'none', borderRadius: 16, fontWeight: 900, fontSize: 17, cursor: 'pointer', marginBottom: 12 } }, '📅 Day ' + tday + ' — manual + quiz → Classroom ›'),
-    typeof MykahOneOnOne === 'function' && h(MykahOneOnOne, { sid: 'teacher', admin: true, day: tday }),
     h(DailyTextCard, { day: tday }),
     typeof TeacherMusicGuide === 'function' && h(TeacherMusicGuide, { day: tday }),
     typeof MusicOverview === 'function' && h(MusicOverview, { day: tday }),
@@ -40551,7 +40570,6 @@ function SchoolAllStudents(props) {
     h('div', { style: { marginBottom: 10 } },
       h('div', { style: { fontSize: 22, fontWeight: 900, color: '#fff' } }, '👨‍👩‍👧‍👦 All students'),
       h('div', { style: { fontSize: 13, color: '#c8c8d8' } }, day ? 'Day ' + day + ' · ' + ssDayLabel(day) + ' · tap a student to open their lessons' : 'Review quiz first. Tap a student to see their quiz.')),
-    h(SchoolDayPicker, { day: day, autoDay: props.autoDay, viewDay: props.viewDay, setViewDay: props.setViewDay, restart: props.restart, openSet: props.openSet, setSetOpen: props.setSetOpen }),
     kids.map(function (k) {
       var ls = day ? ssLessons(k.id, day) : [], dn = ls.filter(function (r) { return cuDone(props.prog[r.key]); }).length, qs = props.allSub[k.id] || {}, turned = !!props.ti[k.id];
       return h('div', { key: k.id, style: { background: 'rgba(255,255,255,.05)', border: '2px solid ' + (ls.length && dn === ls.length ? 'rgba(76,175,130,.6)' : 'rgba(255,255,255,.14)'), borderRadius: 16, padding: 12, marginBottom: 10 } },
@@ -43219,7 +43237,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v285';
+var FM_BUILD = 'v286';
 (function () {
   function stamp() {
     try {
