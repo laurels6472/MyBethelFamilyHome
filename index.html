@@ -23507,7 +23507,7 @@ function DKAModuleFull(_ref2) {
         marginTop: 2
       }
     }, i === 1 ? 'Today: ' + title : b.s)));
-  })), view === 'worship' && (typeof JWSpiritualEngine === 'function') && /*#__PURE__*/React.createElement(JWSpiritualEngine, { personId: personId, isAdmin: !!isAdmin, isTeacher: !!isTeacher, syncSet: syncSet }), (view === 'teacher' || view === 'manual') && isTeacher && /*#__PURE__*/React.createElement("div", null,
+  })), view === 'worship' && /*#__PURE__*/React.createElement(React.Fragment, null, (typeof SongCard === 'function') && /*#__PURE__*/React.createElement(SongCard, { day: dayNum }), (typeof JWSpiritualEngine === 'function') && /*#__PURE__*/React.createElement(JWSpiritualEngine, { personId: personId, isAdmin: !!isAdmin, isTeacher: !!isTeacher, syncSet: syncSet })), (view === 'teacher' || view === 'manual') && isTeacher && /*#__PURE__*/React.createElement("div", null,
   isFieldTrip && typeof FieldTripChooser !== 'undefined' && /*#__PURE__*/React.createElement(FieldTripChooser, {isTeacher:isTeacher}),
   isFieldTrip && typeof _ft !== 'undefined' && /*#__PURE__*/React.createElement("div", {style:{
     margin:'0 0 14px',padding:'16px',
@@ -34360,7 +34360,7 @@ function TeacherManualIn(props) {
   var dS = React.useState(window._manualDay || (typeof nvGet === 'function' && nvGet('manualday', null)) || props.dayNum || 1), day = dS[0], setDay = dS[1], bS = React.useState(true), big = bS[0], setBig = bS[1], uS = React.useState(false), listOpen = uS[0], setListOpen = uS[1];
   if (props.onDay && props.dayNum) day = props.dayNum;
   var e = cur[day - 1] || [], unit = e[1] || 0, have = typeof DKA_SCRIPTS !== 'undefined' && DKA_SCRIPTS[day];
-  var MSD = typeof msHas === 'function' && msHas(day), text = MSD ? msText(day) : scScriptFor(day, e[7]);
+  var MSD = typeof msHas === 'function' && msHas(day), text = (MSD ? msText(day) : scScriptFor(day, e[7])) + (typeof sojManualText === 'function' ? sojManualText(day) : '');
   function go(n) { n = Math.max(1, Math.min(180, n)); window._manualDay = n; if (props.onDay) props.onDay(n); if (typeof nvSet === 'function') nvSet('manualday', n); setDay(n); try { window.scrollTo(0, 0); } catch (x) {} }
   var btn = function (bg, fg, fn, t) { return h('button', { onClick: fn, style: { background: bg, color: fg, border: 'none', borderRadius: 14, padding: '12px 14px', fontWeight: 800, fontSize: 15, cursor: 'pointer' } }, t); };
   return h('div', null,
@@ -34368,7 +34368,7 @@ function TeacherManualIn(props) {
       h('div', { style: { fontSize: 12, fontWeight: 900, color: dayColor(day), letterSpacing: 1 } }, '📖 TEACHER MANUAL · DAY ' + day + ' OF 180 · WEEK ' + Math.ceil(day / 5) + (units[unit] ? ' · UNIT ' + unit + ': ' + units[unit] : '')),
       h('div', { style: { fontSize: 22, fontWeight: 900, color: dayColor(day), margin: '4px 0' } }, e[3] || ('Day ' + day)),
       e[4] && e[4] !== 'See 180-day document' && h('div', { style: { fontSize: 15, color: '#E0D7F5' } }, '📖 ' + e[4]),
-      e[5] > 0 && h('div', { style: { fontSize: 14, color: '#F6BF26' } }, '🎵 Song #' + e[5] + ' — play it first'),
+      e[5] > 0 && h('div', { style: { fontSize: 14, color: '#F6BF26' } }, '🎵 Song ' + e[5] + (typeof sojTitle === 'function' && sojTitle(e[5]) ? ' — ' + sojTitle(e[5]) : '') + ' — play it first'),
       h('div', { style: { fontSize: 13, color: '#c8c8d8', marginTop: 6 } }, 'Read straight from this page. Anything in a green SAY tag is what you say out loud. Yellow [brackets] are things you do.')),
     typeof ListenBar === 'function' && h(ListenBar, { text: text, title: 'Day ' + day + ': ' + (e[3] || ''), onNext: function () { window._lnAuto = true; go(day + 1); } }),
     h('div', { style: { display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' } }, btn('rgba(255,255,255,.14)', '#fff', function () { go(day - 1); }, '‹ Previous'), btn('#9C8DC4', '#000', function () { go(day + 1); }, 'Next day ›'), btn('rgba(255,255,255,.14)', '#fff', function () { if (props.today) go(props.today); }, 'Today'), btn('rgba(255,255,255,.14)', '#fff', function () { setBig(!big); }, big ? 'A− smaller' : 'A+ bigger'), btn('rgba(255,255,255,.14)', '#fff', function () { setListOpen(!listOpen); }, '📚 All days ' + (listOpen ? '▾' : '▸'))),
@@ -39980,7 +39980,7 @@ function ssLessons(sid, day) {
   try {
     var pk = mpPickOf(sid), ins = pk ? [pk] : [], lines = [], first = '';
     ins.forEach(function (id) { var ml = typeof getMusicLesson === 'function' ? getMusicLesson(id, day) : null; if (!ml) return; var nm = id.charAt(0).toUpperCase() + id.slice(1); if (!first) first = ml.title; lines.push(nm + ' — ' + ml.title + '. ' + (ml.focus || '') + (ml.chord ? ' Chord: ' + ml.chord + '.' : '') + (ml.song ? ' Song: ' + ml.song + '.' : '')); });
-    out.push({ id: 'music', label: '🎵 Music Class', color: '#E91E63', topic: first || 'Pick your instrument', act: (lines.join('\n') || 'Open Music class and tap the instrument you want to learn (guitar, drums, ukulele, piano, bass, violin or singing).') + '\nPlay slowly first, then up to speed. Practice for 30 minutes, then play it for someone at home.', ans: 'Look for: ' + st.name + ' can show today’s chord or rhythm cleanly at a slow speed, can name what the lesson was about, and practiced the full time.', scr: 'Say: “Music class. Get your instrument and tune it. Today’s lesson is ' + (first || 'your next step') + '. Show me when you are ready, and play it slowly first.”', wnote: '', key: sid + '_d' + day + '_music' });
+    out.push({ id: 'music', label: '🎵 Music Class', color: '#E91E63', topic: first || 'Pick your instrument', act: (lines.join('\n') || 'Open Music class and tap the instrument you want to learn (guitar, drums, ukulele, piano, bass, violin or singing).') + '\nPlay slowly first, then up to speed. Practice for 30 minutes, then play it for someone at home.' + sojMusicLine(day), ans: 'Look for: ' + st.name + ' can show today’s chord or rhythm cleanly at a slow speed, can name what the lesson was about, and practiced the full time.', scr: 'Say: “Music class. Get your instrument and tune it. Today’s lesson is ' + (first || 'your next step') + '. Show me when you are ready, and play it slowly first.”', wnote: '', key: sid + '_d' + day + '_music' });
   } catch (e) {}
   // Computer Lab: its own checkoff right under Bible study
   var labRow = { id: 'lab', lab: true, label: '💻 Computer Lab', color: '#00ACC1', topic: 'Your next computer step + typing practice', act: '', key: sid + '_d' + day + '_lab' };
@@ -40276,6 +40276,7 @@ function SchoolSimple(props) {
       day ? h('div', { style: { fontSize: 15, fontWeight: 900, color: dayColor(day) } }, 'Day ' + day + ' · ' + (viewDay != null && day !== autoDay ? ssDayLabel(day) : new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })) + (lessons.length && !QD ? ' · ' + nDone + ' of ' + lessons.length + ' lessons done' : ''))
         : h('div', { style: { fontSize: 14, color: '#FFD54F', fontWeight: 700, lineHeight: 1.5 } }, 'Review quiz first. Regular lessons begin Monday, ' + new Date(restart.date + 'T12:00:00').toLocaleDateString([], { month: 'long', day: 'numeric' }) + '.'),
       lessons.length > 0 && !QD && h('div', { style: { height: 8, background: 'rgba(255,255,255,.12)', borderRadius: 4, overflow: 'hidden', marginTop: 6 } }, h('div', { style: { height: '100%', width: (nDone / lessons.length * 100) + '%', background: '#4CAF82', transition: 'width .4s' } }))),
+    single && day && h(SongCard, { day: day }),
     single && !admin && typeof MykahOneOnOne === 'function' && h(MykahOneOnOne, { sid: sid, admin: admin, day: day }),
     !admin && autoDay && !lockS[0] && autoDay > 1 && h(KidPastDays, { day: day, autoDay: autoDay, setViewDay: setViewDay }),
     admin && h(PastLockToggle, null),
@@ -40505,6 +40506,7 @@ function TeacherHome(props) {
     h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 } }, [{ id: 'all', name: 'All kids', emoji: '👨‍👩‍👧‍👦' }].concat(kids).map(function (k) { var on = k.id === tk; return h('button', { key: k.id, onClick: function () { setTk(k.id); }, style: { flex: 1, minWidth: 74, minHeight: 48, borderRadius: 14, border: '2px solid ' + (on ? '#FFD54F' : 'rgba(255,255,255,.18)'), background: on ? 'rgba(255,213,79,.18)' : 'rgba(255,255,255,.05)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer' } }, (k.emoji || '') + ' ' + k.name); })),
     props.onAdv && h('button', { onClick: function () { props.onAdv('manual'); }, style: { width: '100%', minHeight: 60, background: '#1A73E8', color: '#fff', border: 'none', borderRadius: 16, fontWeight: 900, fontSize: 17, cursor: 'pointer', marginBottom: 12 } }, '📅 Day ' + tday + ' — manual + quiz → Classroom ›'),
     h(DailyTextCard, { day: tday }),
+    h(SongCard, { day: tday }),
     typeof TeacherMusicGuide === 'function' && h(TeacherMusicGuide, { day: tday }),
     typeof MusicOverview === 'function' && h(MusicOverview, { day: tday }),
     !(typeof msHas === 'function' && msHas(tday)) && h(Fold, { id: 'tg-all', title: '🧰 Every lesson, script & answer key' },
@@ -42571,7 +42573,7 @@ function DayQuizSendIn(props) {
 // ═══ ONE TEACHER DAY SCREEN: manual → send to Classroom → kids' quiz; plus "Find anything" in the Menu ═══
 function tdDayLabel(day) { try { return ssDayLabel(day); } catch (e) { return ''; } }
 function tdReadText(day) { var a = (typeof KIDS_READ !== 'undefined' && KIDS_READ[day]) || []; return a.map(function (x) { return x[1]; }).join('\n\n'); }
-function tdManualText(day) { try { if (typeof msHas === 'function' && msHas(day)) return msText(day); var e = (typeof DKA_CURRICULUM !== 'undefined' && DKA_CURRICULUM[day - 1]) || []; return String(scScriptFor(day, e[7]) || ''); } catch (x) { return ''; } }
+function tdManualText(day) { try { if (typeof msHas === 'function' && msHas(day)) return msText(day) + sojManualText(day); var e = (typeof DKA_CURRICULUM !== 'undefined' && DKA_CURRICULUM[day - 1]) || []; return String(scScriptFor(day, e[7]) || '') + sojManualText(day); } catch (x) { return ''; } }
 function tdSend(title, text, say) {
   var url = crUrl(title, text, 'assignment', null);
   if (url.length > 7500) { try { var cp = navigator.clipboard.writeText(title + '\n\n' + text); if (cp && cp.catch) cp.catch(function () {}); } catch (e) {} window.open(crUrl(title, 'The full text is copied. Tap in this box and paste it here.', 'assignment', null), '_blank'); say('Copied. Paste it into the Classroom description box, then Assign.'); }
@@ -42658,6 +42660,43 @@ function MykahOneOnOne(props) {
 }
 
 // ═══ CLASSROOM DAY HUB: attendance → quiz (or the day's assignments) → Google Classroom, with a record of what was sent ═══
+
+// ═══ SONGS: one verified list ("Sing Out Joyfully" to Jehovah, songs 1–151) drives worship, the teacher manual and music class ═══
+var SOJ_RAW = '1|Jehovah’s Attributes|1-jehovahs-attributes\n2|Jehovah Is Your Name|2-jehovah-is-your-name\n3|Our Strength, Our Hope, Our Confidence|3-our-strength-our-hope-our-confidence\n4|“Jehovah Is My Shepherd”|4-jehovah-is-my-shepherd\n5|God’s Wondrous Works|5-gods-wondrous-works\n6|The Heavens Declare God’s Glory|6-the-heavens-declare-gods-glory\n7|Jehovah, Our Strength|7-jehovah-our-strength\n8|Jehovah Is Our Refuge|8-jehovah-is-our-refuge\n9|Jehovah Is Our King!|9-jehovah-is-our-king\n10|Praise Jehovah Our God!|10-praise-jehovah-our-god\n11|Creation Praises God|11-creation-praises-god\n12|Great God, Jehovah|12-great-god-jehovah\n13|Christ, Our Model|13-christ-our-model\n14|Praising Earth’s New King|14-praising-earths-new-king\n15|Praise Jehovah’s Firstborn!|15-praise-jehovahs-firstborn\n16|Praise Jah for His Son, the Anointed|16-praise-jah-for-his-son-the-anointed\n17|“I Want To”|17-i-want-to\n18|Grateful for the Ransom|18-grateful-for-the-ransom\n19|The Lord’s Evening Meal|19-lords-evening-meal\n20|You Gave Your Precious Son|20-you-gave-your-precious-son\n21|Keep On Seeking First the Kingdom|21-keep-on-seeking-first-the-kingdom\n22|The Kingdom Is in Place—Let It Come!|22-the-kingdom-is-in-place-let-it-come\n23|Jehovah Begins His Rule|23-jehovah-begins-his-rule\n24|Come to Jehovah’s Mountain|24-come-to-jehovahs-mountain\n25|A Special Possession|25-a-special-possession\n26|You Did It for Me|26-you-did-it-for-me\n27|The Revealing of God’s Sons|27-revealing-of-gods-sons\n28|Gaining Jehovah’s Friendship|28-gaining-jehovahs-friendship\n29|Living Up to Our Name|29-living-up-to-our-name\n30|My Father, My God and Friend|30-my-father-god-and-friend\n31|Oh, Walk With God!|31-walk-with-god\n32|Take Sides With Jehovah!|32-take-sides-with-jehovah\n33|Throw Your Burden on Jehovah|33-throw-your-burden-on-jehovah\n34|Walking in Integrity|34-walking-in-integrity\n35|“Make Sure of the More Important Things”|35-make-sure-of-more-important-things\n36|We Guard Our Hearts|36-we-guard-our-hearts\n37|Serving Jehovah Whole-Souled|37-serving-jehovah-whole-souled\n38|He Will Make You Strong|38-he-will-make-you-strong\n39|Make a Good Name With God|39-make-a-good-name-with-god\n40|To Whom Do We Belong?|40-to-whom-do-we-belong\n41|Please Hear My Prayer|41-hear-my-prayer\n42|The Prayer of God’s Servant|42-the-prayer-of-gods-servant\n43|A Prayer of Thanks|43-prayer-of-thanks\n44|A Prayer of the Lowly One|44-prayer-of-the-lowly-one\n45|The Meditation of My Heart|45-meditation-of-my-heart\n46|We Thank You, Jehovah|46-we-thank-you-jehovah\n47|Pray to Jehovah Each Day|47-pray-to-jehovah-each-day\n48|Daily Walking With Jehovah|48-daily-walking-with-jehovah\n49|Making Jehovah’s Heart Glad|49-making-jehovahs-heart-glad\n50|My Prayer of Dedication|50-prayer-of-dedication\n51|To God We Are Dedicated!|51-to-god-we-are-dedicated\n52|Christian Dedication|52-christian-dedication\n53|Preparing to Preach|53-preparing-to-preach\n54|“This Is the Way”|54-this-is-the-way\n55|Fear Them Not!|55-fear-them-not\n56|Make the Truth Your Own|56-make-the-truth-your-own\n57|Preaching to All Sorts of People|57-preaching-to-all-sorts-of-people\n58|Searching for Friends of Peace|58-search-for-friends-of-peace\n59|Praise Jah With Me|59-praise-jah-with-me\n60|It Means Their Life|60-it-means-their-life\n61|Forward, You Witnesses!|61-forward-you-witnesses\n62|The New Song|62-the-new-song\n63|We’re Jehovah’s Witnesses!|63-we-are-jehovahs-witnesses\n64|Sharing Joyfully in the Harvest|64-sharing-joyfully-in-harvest\n65|Move Ahead!|65-move-ahead\n66|Declare the Good News|66-declare-the-good-news\n67|“Preach the Word”|67-preach-the-word\n68|Sowing Kingdom Seed|68-sowing-kingdom-seed\n69|Go Forward in Preaching the Kingdom!|69-forward-preaching-the-kingdom\n70|Search Out Deserving Ones|70-search-out-deserving-ones\n71|We Are Jehovah’s Army!|71-jehovahs-army\n72|Making Known the Kingdom Truth|72-making-known-kingdom-truth\n73|Grant Us Boldness|73-grant-us-boldness\n74|Join in the Kingdom Song!|74-join-in-kingdom-song\n75|“Here I Am! Send Me!”|75-here-i-am-send-me\n76|How Does It Make You Feel?|76-how-does-it-make-you-feel\n77|Light in a Darkened World|77-light-in-dark-world\n78|“Teaching the Word of God”|78-teaching-word-of-god\n79|Teach Them to Stand Firm|79-prayer-stand-firm\n80|“Taste and See That Jehovah Is Good”|80-taste-see-jehovah-is-good\n81|The Life of a Pioneer|81-life-of-a-pioneer\n82|“Let Your Light Shine”|82-let-light-shine\n83|“From House to House”|83-from-house-to-house\n84|Reaching Out|84-reaching-out-christian-ministry\n85|Welcome One Another|85-welcome-one-another\n86|We Must Be Taught|86-we-must-be-taught\n87|Come! Be Refreshed|87-come-be-refreshed\n88|Make Me Know Your Ways|88-make-me-know-your-ways\n89|Listen, Obey, and Be Blessed|89-listen-obey-be-blessed\n90|Encourage One Another|90-encourage-one-another\n91|Our Labor of Love|91-our-labor-of-love\n92|A Place Bearing Your Name|92-a-place-bearing-your-name\n93|Bless Our Meeting Together|93-bless-our-meeting-together\n94|Grateful for God’s Word|94-grateful-for-gods-word\n95|The Light Gets Brighter|95-light-gets-brighter\n96|God’s Own Book—A Treasure|96-gods-own-book-a-treasure\n97|Life Depends on God’s Word|97-life-depends-on-gods-word\n98|The Scriptures—Inspired of God|98-the-scriptures-inspired-of-god\n99|Myriads of Brothers|99-myriads-of-brothers\n100|Receive Them With Hospitality|100-receive-them-with-hospitality\n101|Working Together in Unity|101-working-together-in-unity\n102|“Assist Those Who Are Weak”|102-assist-those-who-are-weak\n103|Shepherds—Gifts in Men|103-shepherds-gifts-in-men\n104|God’s Gift of Holy Spirit|104-gods-gift-of-holy-spirit\n105|“God Is Love”|105-god-is-love\n106|Cultivating the Quality of Love|106-cultivating-the-quality-of-love\n107|The Divine Pattern of Love|107-divine-pattern-of-love\n108|God’s Loyal Love|108-gods-loyal-love\n109|Love Intensely From the Heart|109-love-intensely-from-the-heart\n110|“The Joy of Jehovah”|110-joy-of-jehovah\n111|Our Reasons for Joy|111-our-reasons-for-joy\n112|Jehovah, God of Peace|112-jehovah-god-of-peace\n113|Our Possession of Peace|113-our-possession-of-peace\n114|“Exercise Patience”|114-exercise-patience\n115|Gratitude for Divine Patience|115-gratitude-for-divine-patience\n116|The Power of Kindness|116-power-of-kindness\n117|The Quality of Goodness|117-quality-of-goodness\n118|“Give Us More Faith”|118-give-us-more-faith\n119|We Must Have Faith|119-we-must-have-faith\n120|Imitate Christ’s Mildness|120-imitate-christs-mildness\n121|We Need Self-Control|121-we-need-self-control\n122|Be Steadfast, Immovable!|122-be-steadfast-immovable\n123|Loyally Submitting to Theocratic Order|123-loyally-submitting-to-theocratic-order\n124|Ever Loyal|124-ever-loyal\n125|“Happy Are the Merciful!”|125-happy-are-the-merciful\n126|Stay Awake, Stand Firm, Grow Mighty|126-stay-awake-stand-firm-grow-mighty\n127|The Sort of Person I Should Be|127-sort-of-person-i-should-be\n128|Enduring to the End|128-endure-to-the-end\n129|We Will Keep Enduring|129-keep-enduring\n130|Be Forgiving|130-be-forgiving\n131|“What God Has Yoked Together”|131-what-god-yoked-together\n132|Now We Are One|132-now-we-are-one\n133|Worship Jehovah During Youth|133-worship-jehovah-during-youth\n134|Children Are a Trust From God|134-children-are-a-trust-from-god\n135|Jehovah’s Warm Appeal: “Be Wise, My Son”|135-jehovahs-appeal-be-wise-my-son\n136|“A Perfect Wage” From Jehovah|136-perfect-wage-from-jehovah\n137|Faithful Women, Christian Sisters|137-faithful-women-christian-sisters\n138|Beauty in Gray-Headedness|138-beauty-in-gray-headedness\n139|See Yourself When All Is New|139-when-all-is-new\n140|Life Without End—At Last!|140-life-without-end\n141|The Miracle of Life|141-miracle-of-life\n142|Holding Fast to Our Hope|142-holding-to-our-hope\n143|Keep Working, Watching, and Waiting|143-keep-working-watching-waiting\n144|Keep Your Eyes on the Prize!|144-keep-eye-on-the-prize\n145|God’s Promise of Paradise|145-gods-promise-of-paradise\n146|“Making All Things New”|146-making-all-things-new\n147|Life Everlasting Is Promised|147-life-everlasting-promised\n148|Jehovah Provides Escape|148-jehovah-provides-escape\n149|A Victory Song|149-a-victory-song\n150|Seek God for Your Deliverance|150-seek-god-for-deliverance\n151|He Will Call|151-he-will-call';
+var SOJ = {}; SOJ_RAW.split('\n').forEach(function (l) { var a = l.split('|'); SOJ[+a[0]] = [a[1], a[2]]; });
+var SOJ_LIST = 'https://www.jw.org/en/library/music-songs/sing-out-joyfully/';
+var SOJ_ROT = [11, 5, 6, 13, 17, 28, 31, 33, 35, 39, 40, 47, 59, 82, 85, 90, 94, 105, 110, 116, 117, 119, 124, 127, 133, 141, 144, 145, 147, 134, 9, 3];
+var SOJ_STEPS = ['Listen to the song twice and read the words out loud together. Talk about what it teaches us about Jehovah.', 'Learn the first verse by heart: say a line, echo it back, then say the whole verse from memory.', 'Sing the whole song with the music. Sing softly, then strongly, and keep your breath steady.', 'Play it: find the melody or the beat on your instrument, or clap the rhythm of the words.', 'Write it down: copy the words from memory (or write the melody or rhythm in your music notebook), then perform it for the family.'];
+var SOJ_DOW = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+function sojTitle(n) { return SOJ[n] ? SOJ[n][0] : ''; }
+function sojUrl(n) { return SOJ[n] ? SOJ_LIST + SOJ[n][1] + '/' : SOJ_LIST; }
+function sojDay(d) {
+  var t = ''; try { t = String(DKA_SCRIPTS[d] || ''); } catch (e) {}
+  var m = /Song:?\s*#\s*(\d+)/.exec(t), n = m ? +m[1] : -1;
+  if (n === 0) return { n: 0 };
+  if (n >= 1 && SOJ[n]) return { n: n };
+  return { n: SOJ_ROT[(Math.ceil(d / 5) - 1) % SOJ_ROT.length] };
+}
+function sojWeekN(d) { var wk = Math.ceil(d / 5), i, x; for (i = (wk - 1) * 5 + 1; i <= wk * 5; i++) { x = sojDay(i); if (x.n) return x.n; } return SOJ_ROT[(wk - 1) % SOJ_ROT.length]; }
+function sojLine(d) { var x = sojDay(d); return x.n ? '🎵 Song ' + x.n + ' — ' + sojTitle(x.n) + '\n' + sojUrl(x.n) : '🎵 Child’s choice: pick any song from Sing Out Joyfully\n' + SOJ_LIST; }
+function sojMusicLine(d) { var w = sojWeekN(d), k = (d - 1) % 5; return '\n🎵 Song of the week: Song ' + w + ' — ' + sojTitle(w) + '. ' + SOJ_DOW[k] + ': ' + SOJ_STEPS[k]; }
+function sojManualText(d) {
+  var x = sojDay(d), w = sojWeekN(d), k = (d - 1) % 5, o = ['', '', '🎵 MORNING WORSHIP SONG', x.n ? 'Song ' + x.n + ' — ' + sojTitle(x.n) + ' (' + sojUrl(x.n) + '). Sing it right after the Daily Text to start the day.' : 'Child’s choice today: each child takes a turn picking a song from Sing Out Joyfully (' + SOJ_LIST + '), then everyone sings it.', '', '🎵 MUSIC CLASS — DAY ' + d, 'Song of the week: Song ' + w + ' — ' + sojTitle(w) + ' (' + sojUrl(w) + ')', SOJ_DOW[k] + ' song step: ' + SOJ_STEPS[k], 'This week, one step each day: ' + SOJ_STEPS.map(function (t, i) { return SOJ_DOW[i].slice(0, 3) + ' — ' + t.split(/[:.]/)[0]; }).join(' · '), 'Each child’s music lesson today:'];
+  try { ssKids().forEach(function (st) { var pk = mpPickOf(st.id), ml = pk ? getMusicLesson(pk, d) : null; o.push(st.name + (ml ? ' (' + pk + ') — ' + ml.title + '. ' + (ml.focus || '') + (ml.chord ? ' Chord: ' + ml.chord + '.' : '') : ' — has not picked an instrument yet')); }); } catch (e) {}
+  return o.join('\n');
+}
+function SongCard(props) {
+  var h = React.createElement, day = props.day, x = sojDay(day), w = sojWeekN(day), k = (day - 1) % 5;
+  var btn = { display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: 48, padding: '0 16px', borderRadius: 14, background: '#F6BF26', color: '#000', fontWeight: 900, fontSize: 15, textDecoration: 'none', marginTop: 8 };
+  return h('div', { style: { background: 'rgba(246,191,38,.12)', border: '2px solid rgba(246,191,38,.55)', borderRadius: 16, padding: 12, marginBottom: 12 } },
+    h('div', { style: { fontSize: 12, fontWeight: 900, color: '#F6BF26', letterSpacing: 1 } }, '🎵 MORNING WORSHIP SONG · DAY ' + day),
+    h('div', { style: { fontSize: 17, fontWeight: 900, color: '#fff', margin: '4px 0 2px' } }, x.n ? 'Song ' + x.n + ' — ' + sojTitle(x.n) : 'Child’s choice — pick any song'),
+    h('div', { style: { fontSize: 13.5, color: '#EBDDA6', lineHeight: 1.5 } }, x.n ? 'Listen first, then sing it together after the Daily Text.' : 'Take turns choosing a song, then sing it together.'),
+    h('a', { href: x.n ? sojUrl(x.n) : SOJ_LIST, target: '_blank', rel: 'noopener noreferrer', style: btn }, x.n ? '🎵 Open Song ' + x.n + ' on jw.org' : '🎵 Open the songs on jw.org'),
+    h('div', { style: { fontSize: 12.5, color: '#C5CAE9', marginTop: 8, lineHeight: 1.5 } }, '🎼 Music class this week: Song ' + w + ' — ' + sojTitle(w) + '. ' + SOJ_DOW[k] + ': ' + SOJ_STEPS[k]));
+}
+// correct the song in the 180-day plan (number, link, and the text that mentions it)
+(function () { try { for (var d = 1; d <= DKA_CURRICULUM.length; d++) { var e = DKA_CURRICULUM[d - 1]; if (!e) continue; var n = sojDay(d).n; e[5] = n; e[6] = n && SOJ[n] ? SOJ[n][1] : ''; if (typeof e[7] === 'string') e[7] = e[7].replace(/Song #\d+/g, n ? 'Song #' + n + ' (' + sojTitle(n) + ')' : 'a song of the child’s choice'); } } catch (x) {} })();
 var CH_KIDS = ['ryan', 'kayla', 'ashelyn', 'mykah'];
 function chToday() { var n = 1, now = tcIso(new Date()); try { while (n < 180 && tcIso(schoolDayDate(n + 1)) <= now) n++; } catch (e) {} return n; }
 var CH_CLASSES = [['worship', '🌅', 'Morning Worship', null], ['bible', '📖', 'Bible', 'bible'], ['science', '🔬', 'Science', 'science'], ['lang', '📝', 'Language Arts', 'lang'], ['history', '🏛', 'History', 'history'], ['comp', '✍️', 'Writing', 'comp']];
@@ -42712,32 +42751,38 @@ function ClassroomDayHub(props) {
   var dtLink = typeof crDtFor === 'function' ? crDtFor(day) : 'https://wol.jw.org/en/wol/h/r1/lp-e';
   function attLine() { var P = [], A = []; CH_KIDS.forEach(function (id) { var x = stat(id); (x === 'present' || x === 'late' ? P : A).push(nm(id) + (x === 'late' ? ' (late)' : x === 'present' ? '' : ' (' + x + ')')); }); return 'Present: ' + (P.join(', ') || 'none') + (A.length ? '\nNot present: ' + A.join(', ') : ''); }
   function saveAtt() { CH_KIDS.forEach(function (id) { try { syncSet('attendance/' + iso + '/' + id, Object.assign({ start: '', end: '', note: '' }, recs[id] || {}, { status: stat(id), by: window._currentPersonId || 'laurel', at: Date.now() })); } catch (e) {} }); }
+  function qs2(sid, sub) { var out = []; try { out = qaFor(sub, day, sid === 'mykah' ? 4 : 12).map(function (q) { return String(q.q || '').replace(/^(Bible|Science|Math|Language arts|History|Writing)( lesson)?\s*[—:-]\s*/i, '').replace(/\s+Be detailed:.*$/, ''); }).filter(Boolean); } catch (e) {} if (!out.length) { var one = qOf(sid, sub); if (one) out = [one]; } return out; }
+  function docLink(sid) { var c = (typeof CUQ_DOCS !== 'undefined' && CUQ_DOCS[day]) || null, id = c ? (sid === 'mykah' ? c.lo : c.hi) : ''; if (id) return 'https://docs.google.com/document/d/' + id + '/edit'; var q = (typeof QUIZ_DOCS !== 'undefined' && QUIZ_DOCS[day]) || null; return q ? ((sid === 'kayla' ? q.kayla : sid === 'mykah' ? q.lo : q.hi) || '') : ''; }
+  var QZ = typeof ssQuizDay === 'function' && ssQuizDay(day);
+  function numbered(arr) { return arr.map(function (q, i) { return (i + 1) + '. ' + q; }); }
   function qOf(sid, sub) { try { var q = bcQuestions(sid, day, day).filter(function (x) { return x.day === day && x.sub === sub; })[0]; return q ? q.text.replace(/\s+Be detailed:.*$/, '').replace(/\s+Tell one or two things you remember\.$/, '') : ''; } catch (e) { return ''; } }
   // ALL CHILDREN: morning worship and Bible
   function send(c) {
     saveAtt();
     var cls = CH_CLASSES.filter(function (x) { return x[0] === c; })[0];
     var L = [cls[2] + ' · Day ' + day + ' · ' + ssDayLabel(day) + ' — ALL CHILDREN', '', 'ATTENDANCE', attLine(), ''], link = null;
-    if (c === 'worship') L.push('Morning worship: Daily Text · Song · Prayer · Dig Deeper discussion.', 'Daily Text: ' + dtLink);
-    else { var qh = qOf('ashelyn', cls[3]), ql = qOf('mykah', cls[3]);
-      if (qh || ql) { L.push('TODAY’S QUESTION — say your answer out loud to Mom, then type it in your quiz doc.'); if (qh) L.push('Ryan, Kayla & Ashelyn: ' + qh); if (ql) L.push('Mykah: ' + ql); if (docs.hi) { link = 'https://docs.google.com/document/d/' + docs.hi + '/edit'; L.push('', 'Quiz doc (older kids): ' + link); } if (docs.lo) L.push('Quiz doc (Mykah): https://docs.google.com/document/d/' + docs.lo + '/edit'); }
-      else L.push('No quiz question today. Do today’s lesson and class work.'); }
+    if (c === 'worship') L.push('Morning worship: Daily Text · Song · Prayer · Dig Deeper discussion.', 'Daily Text: ' + dtLink, '', sojLine(day));
+    else { var qh = qs2('ashelyn', cls[3]), ql = qs2('mykah', cls[3]);
+      if (qh.length || ql.length) { L.push(QZ ? 'TODAY’S QUIZ — say your answers out loud to Mom, then type them in your quiz doc.' : 'TODAY’S QUESTIONS — say your answers out loud to Mom, then type them in your quiz doc.');
+        if (qh.length) { L.push('Ryan, Kayla & Ashelyn:'); numbered(qh).forEach(function (t) { L.push(t); }); }
+        if (ql.length) { L.push('Mykah:'); numbered(ql).forEach(function (t) { L.push(t); }); }
+        var dh = docLink('ashelyn'), dl = docLink('mykah'); if (dh) { link = dh; L.push('', 'Quiz doc (older kids): ' + dh); } if (dl) L.push('Quiz doc (Mykah): ' + dl); }
+      else L.push(QZ ? 'No quiz question for this class today.' : 'No quiz question today. Do today’s lesson and class work.'); }
     mark(chKey(day, c), { ts: Date.now() });
     chOpen(cls[2] + ' · Day ' + day + ' — attendance' + (c === 'worship' ? '' : ' + quiz'), L.join('\n'), link);
     say('Classroom is open. Pick the ' + cls[2] + ' class, choose all students, then Assign.');
   }
-  // ONE CHILD AT A TIME: science, language arts, history, writing
+  // ONE CHILD AT A TIME: science, language arts, history, writing — the quiz on quiz days, the lesson on lesson days
   function kidSend(c, kid) {
     saveAtt();
     var cls = CH_CLASSES.filter(function (x) { return x[0] === c; })[0], sub = cls[3], N = nm(kid), link = null;
     var L = [cls[2] + ' · Day ' + day + ' · ' + ssDayLabel(day) + ' — FOR ' + N.toUpperCase() + ' ONLY', 'ASSIGN TO: ' + N + ' only', '', 'ATTENDANCE', N + ': ' + STL[stat(kid)].replace(/^\S+\s/, ''), ''];
-    var q = qOf(kid, sub), doc = kid === 'mykah' ? docs.lo : docs.hi;
-    if (q) { L.push('TODAY’S QUESTION — say your answer out loud to Mom, then type it in your quiz doc.', q); if (doc) { link = 'https://docs.google.com/document/d/' + doc + '/edit'; L.push('', 'Your quiz doc: ' + link); } }
-    else L.push('No quiz question today. Do today’s lesson and class work.');
-    var rows = []; try { rows = ssLessons(kid, day).filter(function (r) { return r.id === sub; }); } catch (e) {}
-    if (rows[0]) { try { L.push('', ssClassroomBody(kid, rows[0], day)); } catch (e) {} }
+    var qs = qs2(kid, sub), doc = docLink(kid);
+    if (qs.length) { L.push(QZ ? 'TODAY’S QUIZ — say your answers out loud to Mom, then type them in your quiz doc.' : 'TODAY’S QUESTIONS — say your answers out loud to Mom, then type them in your quiz doc.'); numbered(qs).forEach(function (t) { L.push(t); }); if (doc) { link = doc; L.push('', 'Your quiz doc: ' + doc); } }
+    else L.push(QZ ? 'No quiz question for this class today.' : 'No quiz question today. Do today’s lesson and class work.');
+    if (!QZ) { var rows = []; try { rows = ssLessons(kid, day).filter(function (r) { return r.id === sub; }); } catch (e) {} if (rows[0]) { try { L.push('', ssClassroomBody(kid, rows[0], day)); } catch (e) {} } }
     mark(chKey(day, c, kid), { ts: Date.now() });
-    var cp = chOpen(cls[2] + ' · Day ' + day + ' — ' + N, L.join('\n'), link);
+    var cp = chOpen(cls[2] + ' · Day ' + day + ' — ' + N + (QZ ? ' (quiz)' : ''), L.join('\n'), link);
     say(cp ? 'Copied. In Classroom pick ' + cls[2] + ', choose only ' + N + ', paste, then Assign.' : 'Classroom is open for ' + N + '. Pick ' + cls[2] + ', choose only ' + N + ', then Assign.');
   }
   function kidText(c, kid) { try { return c === 'script' ? chKidScript(day, kid) : chKidRead(day, kid); } catch (e) { return ''; } }
@@ -42772,7 +42817,7 @@ function ClassroomDayHub(props) {
     h('div', { style: { fontSize: 12, color: '#C5CAE9', marginBottom: 4 } }, 'Who is here? (tap a name to change)'),
     h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 4 } }, CH_KIDS.map(function (id) { var x = stat(id); return btn(x === 'present' ? 'rgba(76,175,130,.3)' : '#FFD54F', x === 'present' ? '#fff' : '#000', function () { cycle(id); }, nm(id) + ' ' + STL[x], { flex: '1 1 46%' }); })),
     sec('👨‍👩‍👧‍👦 ALL CHILDREN TOGETHER'),
-    [CH_CLASSES[0], CH_CLASSES[1]].map(function (c) { var k = chKey(day, c[0]), o = on(k), hasQ = c[3] && (qOf('ashelyn', c[3]) || qOf('mykah', c[3])); return h('div', { key: c[0], style: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } },
+    [CH_CLASSES[0], CH_CLASSES[1]].map(function (c) { var k = chKey(day, c[0]), o = on(k), hasQ = c[3] && (qs2('ashelyn', c[3]).length || qs2('mykah', c[3]).length); return h('div', { key: c[0], style: { display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 } },
       h('button', { onClick: function () { send(c[0]); }, style: { flex: 1, minHeight: 56, textAlign: 'left', background: o ? 'rgba(76,175,130,.35)' : '#1A73E8', color: '#fff', border: o ? '2px solid #4CAF82' : 'none', borderRadius: 14, padding: '8px 12px', fontWeight: 900, fontSize: 16, cursor: 'pointer' }, 'aria-label': c[2] }, c[1] + ' ' + c[2], h('div', { style: { fontSize: 12, fontWeight: 600, opacity: .9 } }, c[0] === 'worship' ? 'Attendance + Daily Text · everyone' : hasQ ? 'Attendance + quiz question · everyone' : 'Attendance + class work · everyone')), chk(k, 56)); }),
     sec('🧒 ONE CHILD AT A TIME — tap a name to send just theirs'),
     CH_PER.slice(0, 4).map(function (c) { return kidRow(c, function () { return true; }, kidSend); }),
@@ -42782,7 +42827,7 @@ function ClassroomDayHub(props) {
     h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
       h('button', { onClick: sendManual, disabled: !mt, style: { flex: 1, minHeight: 52, textAlign: 'left', background: !mt ? 'rgba(255,255,255,.06)' : on(chKey(day, 'manual')) ? 'rgba(76,175,130,.35)' : 'rgba(255,152,0,.35)', color: mt ? '#fff' : '#889', border: on(chKey(day, 'manual')) ? '2px solid #4CAF82' : 'none', borderRadius: 14, padding: '8px 12px', fontWeight: 900, fontSize: 15, cursor: mt ? 'pointer' : 'default' } }, '👩‍🏫 Teacher manual — has answers', !mt && h('div', { style: { fontSize: 11, fontWeight: 600 } }, 'not written for this day yet')), chk(chKey(day, 'manual'), 52)),
     warn && h('div', { style: { background: 'rgba(255,152,0,.15)', border: '1px solid rgba(255,152,0,.6)', borderRadius: 12, padding: 10, marginTop: 6, fontSize: 13, color: '#FFE0B2', lineHeight: 1.5 } }, 'The manual has the answer key. Only post it where kids cannot open it. Tap the orange button again to send.'),
-    (docs.hi || docs.lo) && h('div', { style: { display: 'flex', gap: 8, margin: '10px 0 8px' } }, docs.hi && btn('rgba(255,255,255,.12)', '#fff', function () { window.open('https://docs.google.com/document/d/' + docs.hi + '/edit', '_blank'); }, '📄 Quiz doc · older kids', { flex: 1, fontSize: 13 }), docs.lo && btn('rgba(255,255,255,.12)', '#fff', function () { window.open('https://docs.google.com/document/d/' + docs.lo + '/edit', '_blank'); }, '📄 Quiz doc · Mykah', { flex: 1, fontSize: 13 })),
+    (docLink('ashelyn') || docLink('mykah')) && h('div', { style: { display: 'flex', gap: 8, margin: '10px 0 8px' } }, docLink('ashelyn') && btn('rgba(255,255,255,.12)', '#fff', function () { window.open(docLink('ashelyn'), '_blank'); }, '📄 Quiz doc · older kids', { flex: 1, fontSize: 13 }), docLink('mykah') && btn('rgba(255,255,255,.12)', '#fff', function () { window.open(docLink('mykah'), '_blank'); }, '📄 Quiz doc · Mykah', { flex: 1, fontSize: 13 })),
     btn('rgba(255,255,255,.08)', '#fff', function () { setLogOpen(!logOpen); }, (logOpen ? '▾ ' : '▸ ') + '📊 Every day — what is sent (Day 1 – ' + today + ')', { width: '100%', textAlign: 'left', padding: '10px 12px', marginTop: 8 }),
     logOpen && h('div', { style: { marginTop: 8, background: 'rgba(255,255,255,.05)', borderRadius: 12, padding: 8, maxHeight: 520, overflowY: 'auto' } },
       h('div', { style: { fontSize: 12, color: '#C5CAE9', marginBottom: 6 } }, 'Tap a day to see each child. Green ✓ = sent. Tap a box to change it.'),
@@ -43312,7 +43357,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v287';
+var FM_BUILD = 'v288';
 (function () {
   function stamp() {
     try {
