@@ -7332,7 +7332,7 @@ function Dashboard({
     // ── ADMIN MODE (Laurel + Eric) ─────────────────────────────────────────
     if (effectiveRole === 'parent' && adminMode && isOwner) {
       return [
-        {id:'clock',    l:'⏱ My Day Time Tracker'},
+        {id:'clock',    l:'⏱ Start My Day'},
         {id:'admin',    l:'🔧 Admin'+(pending>0?' ('+pending+')':'')},
         {id:'money',    l:'💰 Money'},
         {id:'safety',   l:'🛡 Safety'},
@@ -7346,7 +7346,7 @@ function Dashboard({
     // ── PARENT DAILY MODE ──────────────────────────────────────────────────
     if (effectiveRole === 'parent') {
       return [
-        {id:'clock',    l:'⏱ My Day Time Tracker'},
+        {id:'clock',    l:'⏱ Start My Day'},
         {id:'habits',  l:'🏆 Habit Leaders'},
         {id:'work',     l:'💼 Work & School'},
         {id:'money',    l:'💰 Money'},
@@ -7371,7 +7371,7 @@ function Dashboard({
     }
     // ── CHILDREN ──────────────────────────────────────────────────────────
     return [
-      {id:'start',    l:'⏱ My Day Clock-In'},
+      {id:'start',    l:'⏱ Start My Day'},
       {id:'work',     l:'💼 Work & School'},
       {id:'habits',   l:'🏆 Habit Leaders'},
       {id:'money',    l:'💰 Money'},
@@ -7408,7 +7408,7 @@ function Dashboard({
     fam.filter(p => !p.deleted).map(p => /*#__PURE__*/React.createElement('button', { key: p.id, onClick: () => { handleSwitch(p.id); setShowSwitch(false); }, style: { display: 'flex', alignItems: 'center', gap: 12, width: '100%', background: p.color + '22', border: '1px solid ' + p.color + '66', borderRadius: 16, padding: '12px 14px', marginBottom: 8, color: '#fff', fontSize: 16, fontWeight: 800, cursor: 'pointer', textAlign: 'left' } },
       /*#__PURE__*/React.createElement('span', { style: { fontSize: 26 } }, p.emoji), p.name + (p.id === personId ? ' (me)' : ''), effectiveId === p.id ? ' ✓' : '')),
     /*#__PURE__*/React.createElement('button', { onClick: () => setShowSwitch(false), style: { width: '100%', background: 'rgba(255,255,255,.08)', color: '#fff', border: 'none', borderRadius: 20, padding: 12, fontWeight: 800, marginTop: 8, cursor: 'pointer' } }, 'Close'));
-  if (showArrange && typeof NavArrange === 'function') { const _kidP = (isAdmin && (personId === 'laurel' || (personId === 'eric' && _ericOK))) ? fam.filter(p => p.role === 'child' && !p.deleted) : null; const _kt = [{id:'start',l:'⏱ My Day Clock-In'},{id:'work',l:'💼 Work & School'},{id:'habits',l:'🏆 Habit Leaders'},{id:'money',l:'💰 Money'},{id:'menu',l:'🍳 Kitchen'},{id:'journal',l:'📓 Journal'},{id:'health',l:'🩺 Health'}]; return React.createElement(NavArrange, { tabs: tabs, kidTabs: _kt, people: _kidP, permOn: !!_ericOK, onPerm: personId === 'laurel' && _kidP ? (v) => { try { syncSet('navperm/eric', !!v); } catch (e) {} } : null, color: effectivePerson && effectivePerson.color, onClose: () => setShowArrange(false), onSave: (ids, w) => { try { syncSet('navorder/' + (w || effectiveId), ids); } catch (e) {} setShowArrange(false); }, onReset: (w) => { try { syncSet('navorder/' + (w || effectiveId), null); } catch (e) {} setShowArrange(false); } }); }
+  if (showArrange && typeof NavArrange === 'function') { const _kidP = (isAdmin && (personId === 'laurel' || (personId === 'eric' && _ericOK))) ? fam.filter(p => p.role === 'child' && !p.deleted) : null; const _kt = [{id:'start',l:'⏱ Start My Day'},{id:'work',l:'💼 Work & School'},{id:'habits',l:'🏆 Habit Leaders'},{id:'money',l:'💰 Money'},{id:'menu',l:'🍳 Kitchen'},{id:'journal',l:'📓 Journal'},{id:'health',l:'🩺 Health'}]; return React.createElement(NavArrange, { tabs: tabs, kidTabs: _kt, people: _kidP, permOn: !!_ericOK, onPerm: personId === 'laurel' && _kidP ? (v) => { try { syncSet('navperm/eric', !!v); } catch (e) {} } : null, color: effectivePerson && effectivePerson.color, onClose: () => setShowArrange(false), onSave: (ids, w) => { try { syncSet('navorder/' + (w || effectiveId), ids); } catch (e) {} setShowArrange(false); }, onReset: (w) => { try { syncSet('navorder/' + (w || effectiveId), null); } catch (e) {} setShowArrange(false); } }); }
   if (showNav) return React.createElement('div', { style: { position: 'fixed', inset: 0, background: '#0f0c29', zIndex: 1000, overflowY: 'auto', padding: 20 } },
     React.createElement('div', { style: { fontSize: 18, fontWeight: 900, color: '#fff', marginBottom: 12 } }, '☰ Menu — where do you want to go?'),
     typeof FindAnything === 'function' && React.createElement(FindAnything, { isAdmin: !!(isAdmin || isOwner), tabIds: tabs.map(t => t.id), onGo: function (d) { setShowNav(false); window._finderGo(d, setTab, tabs.map(t => t.id)); } }),
@@ -7678,6 +7678,7 @@ function Dashboard({
     syncSet: syncSet
   }), (tab === 'clock' || tab === 'admin') && /*#__PURE__*/React.createElement("div", null,
   tab === 'admin' && (isAdmin || isOwner) && typeof ExcuseBar === 'function' && React.createElement(ExcuseBar, { family: fam }),
+  tab === 'admin' && (isAdmin || isOwner) && admSec === 'overview' && React.createElement('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', padding: '10px 14px 0' } }, [['⏱ Start My Day', 'rgba(3,155,229,.3)', '#039BE5', function () { setTab('clock'); }], ['🔄 Restart day · 🤒 Sick day', 'rgba(255,213,79,.2)', '#FFD54F', function () { setTab('clock'); }], ['📅 Teacher day + quiz', 'rgba(121,134,203,.25)', '#7986CB', function () { window._workStart = 'school'; try { window._dkaGo && window._dkaGo('manual'); } catch (e) {} setTab('work'); }]].map(function (b) { return React.createElement('button', { key: b[0], onClick: b[3], style: { flex: '1 1 140px', minHeight: 64, background: b[1], color: '#fff', border: '2px solid ' + b[2], borderRadius: 16, fontWeight: 900, fontSize: 16, cursor: 'pointer' } }, b[0]); })),
   tab === 'admin' && (isAdmin || isOwner) && React.createElement('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', padding: '10px 14px 4px', position: 'sticky', top: 0, zIndex: 5, background: 'inherit' } }, [['overview', '📋 Today'], ['ops', '🏠 Home'], ['pay', '💵 Pay'], ['settings', '⚙️ Settings'], ['reports', '📊 Reports'], ['reset', '🔄 Reset']].map(function (t) { var on = admSec === t[0]; return React.createElement('button', { key: t[0], onClick: function () { if (t[0] === 'reset') { window._foldMem = window._foldMem || {}; window._foldMem.resetcenter = true; } setAdmSec(t[0]); try { window.scrollTo(0, 0); } catch (e) {} }, style: { padding: '10px 14px', minHeight: 44, borderRadius: 14, fontWeight: 800, fontSize: 14, cursor: 'pointer', color: on ? '#000' : '#fff', background: on ? '#FFD54F' : 'rgba(255,255,255,.08)', border: '2px solid ' + (on ? '#FFD54F' : 'rgba(255,255,255,.2)') } }, t[1]); })),
   tab === 'admin' && (isAdmin || isOwner) && admSec !== 'reset' && React.createElement('div', { style: { padding: '2px 14px 6px' } }, React.createElement('button', { onClick: function () { window._foldMem = window._foldMem || {}; window._foldMem.resetcenter = true; setAdmSec('reset'); try { window.scrollTo(0, 0); } catch (e) {} }, style: { width: '100%', minHeight: 44, borderRadius: 12, border: '2px solid #4FC3F7', background: 'rgba(79,195,247,.14)', color: '#fff', fontWeight: 800, fontSize: 14, cursor: 'pointer' } }, '💾 Back up the app / restart from a backup')),
   tab === 'clock' && (isAdmin || isOwner) && React.createElement('div', { style: { margin: '14px', padding: 16, borderRadius: 16, background: 'rgba(121,134,203,.16)', border: '2px solid rgba(121,134,203,.5)', color: '#fff' } }, React.createElement('div', { style: { fontSize: 16, fontWeight: 900, marginBottom: 8 } }, '🏠 Operations, settings, budget and more live in Administration now'), React.createElement('button', { onClick: function () { setAdmSec('ops'); setTab('admin'); }, style: { width: '100%', minHeight: 52, background: '#FFD54F', color: '#000', border: 'none', borderRadius: 14, fontWeight: 900, fontSize: 16, cursor: 'pointer' } }, 'Open Administration ›')),
@@ -22713,6 +22714,18 @@ var DKA_BLOCKS = [
   {t:'1:00-1:30',  l:'🎸 Music Practice',         s:'After school · 30 min · Continue where you left off', c:'#AD1457'},
   {t:'1:30 PM+',   l:'🏡 Chores & Life Skills',  s:'Science Kitchen + Home management',                   c:'#795548'},
 ];
+var DKA_BASE = DKA_BLOCKS.map(function (b) { return b.t; });
+function dkaApplyShift() {
+  try {
+    var sh = syncGet('schoolshift/' + todayKey()), off = sh && sh.fromM > 480 ? sh.fromM - 480 : 0;
+    if (window._dkaOff === off) return; window._dkaOff = off;
+    var f = function (m) { return (Math.floor(m / 60) % 12 || 12) + ':' + ('0' + (m % 60)).slice(-2); };
+    DKA_BLOCKS.forEach(function (b, i) { var p = DKA_BASE[i].split('-'), pm = function (x) { var q = x.split(':'); var hh = +q[0]; if (hh < 7) hh += 12; return hh * 60 + (+q[1]); }; b.t = off ? f(pm(p[0]) + off) + '-' + f(pm(p[1]) + off) : DKA_BASE[i]; });
+    try { window.dispatchEvent(new Event('fm-dka-shift')); } catch (e) {}
+  } catch (e) {}
+}
+dkaApplyShift(); setInterval(dkaApplyShift, 2000);
+
 
 var DKA_STUDENT_TASKS = {
   ryan: '1) Read today\'s scriptures and write 5 sentences on what you learned (add one cross-reference). 2) Do one small piece of your research paper.',
@@ -32144,9 +32157,18 @@ function StartMyDay(props) {
   var lsM = sd.lateStart && sd.lateStart.fromM, isAdm = !!window._isAdminSession || (!isKid && props.role !== 'child');
   function setLate(m) {
     var mem = (typeof FAMILY !== 'undefined' ? FAMILY : []).filter(function (p) { return !p.deleted; });
-    mem.forEach(function (p) { try { var pp = 'startday/' + todayKey() + '/' + p.id, cur = syncGet(pp) || {}; syncSet(pp, Object.assign({}, cur, { lateStart: m ? { fromM: m, sick: true } : null, lateAsked: m ? true : cur.lateAsked })); if (typeof exApply === 'function') exApply(p.id, p.name, !!m, 'admin'); } catch (e) {} });
+    mem.forEach(function (p) { try { syncSet('schoolshift/' + todayKey(), m ? { fromM: m, sick: true } : null); var pp = 'startday/' + todayKey() + '/' + p.id, cur = syncGet(pp) || {}; syncSet(pp, Object.assign({}, cur, { lateStart: m ? { fromM: m, sick: true } : null, lateAsked: m ? true : cur.lateAsked })); if (typeof exApply === 'function') exApply(p.id, p.name, !!m, 'admin'); } catch (e) {} });
   }
   function mFmt(m) { var hh = Math.floor(m / 60), mm = m % 60; return (hh % 12 || 12) + ':' + ('0' + mm).slice(-2) + (hh >= 12 ? ' PM' : ' AM'); }
+  function restartAll() {
+    var mem = (typeof FAMILY !== 'undefined' ? FAMILY : []).filter(function (p) { return !p.deleted; }), tk = todayKey(), dk = typeof planDayKey === 'function' ? planDayKey() : tk, ts = Date.now(), snap = {};
+    mem.forEach(function (p) { try { snap[p.id] = { startday: syncGet('startday/' + tk + '/' + p.id) || null, sessions: syncGet('sessions/' + tk + '/' + p.id) || null }; } catch (e) {} });
+    try { syncSet('dayarchive/' + tk + '/' + ts, snap); } catch (e) {}
+    mem.forEach(function (p) { ['startday/' + tk + '/' + p.id, 'habitstart/' + dk + '/' + p.id, 'habitsrun/' + dk + '/' + p.id, 'sessions/' + tk + '/' + p.id].forEach(function (q) { try { fmClearPath(q); } catch (e) {} }); });
+    try { fmClearPath('schoolshift/' + tk); fmClearPath('excused/' + tk); } catch (e) {}
+    try { if (props.onUpdate) props.onUpdate({}); } catch (e) {}
+  }
+  var restartEl = isAdm && typeof DcConfirm === 'function' && h('div', { style: { marginBottom: 12 } }, h(DcConfirm, { onConfirm: restartAll, label: '🔄 Restart the day for everyone (keeps points, check-offs & school work)', sure: 'Tap again — everyone clocks in fresh and times re-set from their next Start. Nothing earned is erased.', style: { display: 'block', width: '100%', textAlign: 'left', background: 'rgba(3,155,229,.2)', color: '#fff', border: '2px solid #039BE5', borderRadius: 14, padding: '14px', fontWeight: 900, fontSize: 15, cursor: 'pointer' } }));
   var lateEl = lsM ? h('div', { style: { background: 'rgba(255,213,79,.14)', border: '2px solid #FFD54F', borderRadius: 16, padding: 14, marginBottom: 12 } },
       h('div', { style: { fontSize: 18, fontWeight: 900, color: '#FFD54F' } }, (sd.lateStart && sd.lateStart.sick ? '🤒 Sick day — late start' : '⏰ Late start — your day was moved to ' + mFmt(lsM))),
       h('div', { style: { fontSize: 16, color: '#fff', margin: '4px 0', lineHeight: 1.4 } }, isKid || !isAdm ? (sd.dayStart ? 'Take it easy. School is moved later today.' : 'Rest and drink water. Your day starts at ' + mFmt(lsM) + '. Tap Start my day when you are up.') : 'Everyone starts at ' + mFmt(lsM) + '. School is moved later, and nobody is marked late today.'),
@@ -32159,7 +32181,7 @@ function StartMyDay(props) {
   return h('div', { style: { padding: '8px 14px 24px' } },
     h('div', { style: { fontSize: 24, fontWeight: 900, color: '#fff' } }, greet + (nm ? ', ' + nm : '') + '! 👋'),
     h('div', { style: { fontSize: 14, color: '#c8c8d8', margin: '2px 0 10px' } }, new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })),
-    lateEl,
+    lateEl, restartEl,
     h('div', { style: { fontSize: 10, color: 'rgba(255,255,255,.35)', textAlign: 'right', marginTop: -6, marginBottom: 6 } }, 'app ' + FM_BUILD),
     !isKid && clocked && h(NowBanner, { personId: pid, name: nm, sessions: props.sessions, bar: false }),
     isKid && typeof ScreenUnlock === 'function' && h(ScreenUnlock, { pid: pid, name: nm }),
@@ -32201,9 +32223,7 @@ function planOwnBlocks(pid, dayKey) {
 }
 // Late start: if the day was started after 8:15 on a school day, the 6-hour school window (8:00–2:00) becomes 5 hours from the start time, and later blocks move after it.
 function mdLs(pid, t) {
-  try { var sd = syncGet('startday/' + todayKey() + '/' + pid), S = sd && sd.lateStart && sd.lateStart.fromM; if (!S || t == null) return t; var nEnd = S + 300;
-    if (t >= 480 && t < 840) return S + Math.round((t - 480) * 300 / 360);
-    if (t >= 840 && nEnd > 840) return Math.min(1439, t + (nEnd - 840)); } catch (e) {}
+  try { var sd = syncGet('startday/' + todayKey() + '/' + pid), S = sd && sd.lateStart && sd.lateStart.fromM; if (!S || t == null) return t; if (t >= 480 && S > 480) return Math.min(1439, t + (S - 480)); } catch (e) {}
   return t;
 }
 function planBlocksFor(schedHook, pid, dayKey) {
@@ -32815,7 +32835,7 @@ function DayClock(props) {
   var total = started ? (end - sd.dayStart) / 1000 : 0;
   var acc = started ? dcAccounted(data, sd.dayStart, end) : 0, un = Math.max(0, total - acc);
   function startDay() {
-    try { var nw = new Date(), nm0 = nw.getHours() * 60 + nw.getMinutes(), wd0 = nw.getDay(), autoLate = !sd.lateStart && nm0 > 495 && wd0 > 0 && wd0 < 6; syncSet(key, Object.assign({}, sd, { dayStart: Date.now(), dayEnd: null, clockedAt: sd.clockedAt || Date.now() }, autoLate ? { lateStart: { fromM: nm0 }, lateAsked: true } : {})); } catch (e) {}
+    try { var nw = new Date(), nm0 = nw.getHours() * 60 + nw.getMinutes(), wd0 = nw.getDay(), autoLate = !sd.lateStart && nm0 > 495 && wd0 > 0 && wd0 < 6; syncSet(key, Object.assign({}, sd, { dayStart: Date.now(), dayEnd: null, clockedAt: sd.clockedAt || Date.now() }, autoLate ? { lateStart: { fromM: nm0 }, lateAsked: true } : {})); if (autoLate && !syncGet('schoolshift/' + todayKey())) syncSet('schoolshift/' + todayKey(), { fromM: nm0 }); } catch (e) {}
     // step 1 of the day: clock into My Time while getting ready
     try { if (typeof clockInActivity === 'function' && !(typeof clockActiveList === 'function' && clockActiveList(data).length)) clockInActivity(pid, props.sessions || {}, props.onUpdate, 'free', { label: 'Getting ready' }); } catch (e) {}
     try { if (window._fmKid && window._fmGo) setTimeout(function () { window._fmGo('habits'); try { window.scrollTo(0, 0); } catch (e) {} }, 350); } catch (e) {}
@@ -34394,6 +34414,7 @@ function mdRevoke(pid, key, reason) {
 
 function MyDayList(props) {
   var h = React.createElement, pid = props.personId, name = props.name || '', day = (typeof planDayKey === 'function' ? planDayKey() : ''), rdy = (typeof rtDay === 'function' ? rtDay() : day);
+  var syncSet = function (p, v) { try { var q = String(p).split('/'), key = null; if (q[0] === 'habitsdone') key = 'h_' + q[3]; else if (q[0] === 'plansdone') key = 'b_' + q[3]; else if (q[0] === 'daydone') key = q[3]; else if (q[0] === 'opsdone') key = 'c_' + q[1]; else if (q[0] === 'school' && q[1] === 'progress') key = 'l_' + String(q.slice(2).join('/')).replace(/[^a-z0-9_]/gi, '_'); else if (q[0] === 'tasks') key = 't_' + q[2]; if (key && q.length > 2 || key && q[0] === 'opsdone') { var on1 = q[0] === 'tasks' ? !!(v && /awaiting|approved|done/.test(v.status || '')) : v != null; setLcl(function (o) { var n = Object.assign({}, o); n[key] = { on: on1, ts: Date.now() }; return n; }); } } catch (e) {} return window.syncSet(p, v); };
   var cfg = mdCfgDefaults(ktUse('points_cfg', null)[0]), sc = ktUse('store/cfg', null)[0] || {}, ppb = mdPtsPerB(sc);
   var pdS = ktUse('plansdone/' + day + '/' + pid, {}), pdone = pdS[0] || {}, hdS = ktUse('habitsdone/' + rdy + '/' + pid, {}), hdone = hdS[0] || {}, hrS = ktUse('habitsrun/' + rdy + '/' + pid, {}), hruns = hrS[0] || {};
   var sdS = ktUse('startday/' + todayKey() + '/' + pid, null), sd = sdS[0] || {}, ohS = ktUse('habits/' + pid, null), haS = ktUse('habits/__all', null);
@@ -34403,7 +34424,7 @@ function MyDayList(props) {
   var twS = React.useState(null), twOpen = twS[0], setTwOpen = twS[1], twmS = React.useState({}), twSel = twmS[0], setTwSel = twmS[1], trS = ktUse('teamwork_req', {}), treq = trS[0] || {};
   var sibsT = (typeof FAMILY !== 'undefined' ? FAMILY : []).filter(function (m) { return m.role === 'child' && m.id !== pid && !m.deleted; });
   ktUse('mysched/' + pid, null);
-  var calS = ktUse('family_calendar/' + todayKey(), null), sopS = ktUse('sop_library', null), ddS = ktUse('daydone/' + rdy + '/' + pid, {}), ddone = ddS[0] || {}, adS = React.useState(''), adAsk = adS[0], setAdAsk = adS[1], tkS = ktUse('tasks/' + todayKey(), {}), tkAll = tkS[0] || {}, spS = ktUse('school/progress', {}), sprog = spS[0] || {};
+  var calS = ktUse('family_calendar/' + todayKey(), null), sopS = ktUse('sop_library', null), ddS = ktUse('daydone/' + rdy + '/' + pid, {}), ddone = ddS[0] || {}, adS = React.useState(''), adAsk = adS[0], setAdAsk = adS[1], lcS = React.useState({}), lcl = lcS[0], setLcl = lcS[1], tkS = ktUse('tasks/' + todayKey(), {}), tkAll = tkS[0] || {}, spS = ktUse('school/progress', {}), sprog = spS[0] || {};
   var xS = React.useState(null), ex = xS[0], setEx = xS[1], tS = React.useState(0), setT = tS[1], mS = React.useState(''), msg = mS[0], setMsg = mS[1];
   React.useEffect(function () { window._ptsPerB = ppb; });
   React.useEffect(function () { var iv = setInterval(function () { setT(function (x) { return x + 1; }); }, 20000); return function () { clearInterval(iv); }; }, []);
@@ -34412,7 +34433,7 @@ function MyDayList(props) {
   var blocks = (typeof planBlocksFor === 'function') ? planBlocksFor(props.schedHook, pid, day) : [];
   var rows = [], wdN = new Date().getDay(), schoolOn = !!props.flow && wdN > 0 && wdN < 6 && typeof DKA_BLOCKS !== 'undefined' && typeof btParse === 'function' && !!(typeof ssKid === 'function' && ssKid(pid));
   if (schoolOn) blocks = blocks.filter(function (b) { return !(/worship|bible|lesson|school|reading|handwrit|music class|reconvene|puzzle|academ|assignment|snack/i.test(b.title || '') && (!b.activity || b.activity === 'school' || b.activity === 'spiritual')); });
-  if (schoolOn) { var sdn = pdone.schoolday; var sL0 = mdLs(pid, 480), sL1 = mdLs(pid, 840), sLate = sL0 !== 480; rows.push({ k: 'b_schoolday', t: sL0, kind: 'block', icon: '📚', label: sLate ? 'School session — 5 hours (' + btFmt(sL0) + ' – ' + btFmt(sL1) + ')' : 'School session — 6 hours (8:00 AM – 2:00 PM)', time: btFmt(sL0), color: '#7986CB', on: !!sdn && (sdn.status === 'approved' || sdn.status === 'submitted'), pts: (typeof psCfg === 'function' ? Math.round(6 * psCfg(psS0[0]).rate) : 0), mins: sLate ? 300 : 360, startM: sL0, endM: sL1, schoolDay: true, b: { id: 'schoolday', title: 'School day', activity: 'school', own: true, _label: '📚 School day', _t: 465 } }); }
+  if (schoolOn) { var sdn = pdone.schoolday; var sL0 = mdLs(pid, 480), sL1 = mdLs(pid, 840), sLate = sL0 !== 480; rows.push({ k: 'b_schoolday', t: sL0, kind: 'block', icon: '📚', label: sLate ? 'School session — 6 hours (' + btFmt(sL0) + ' – ' + btFmt(sL1) + ')' : 'School session — 6 hours (8:00 AM – 2:00 PM)', time: btFmt(sL0), color: '#7986CB', on: !!sdn && (sdn.status === 'approved' || sdn.status === 'submitted'), pts: (typeof psCfg === 'function' ? Math.round(6 * psCfg(psS0[0]).rate) : 0), mins: 360, startM: sL0, endM: sL1, schoolDay: true, b: { id: 'schoolday', title: 'School day', activity: 'school', own: true, _label: '📚 School day', _t: 465 } }); }
   if (schoolOn) { var snd = pdone.snackbreak; var sn0 = mdLs(pid, 585); rows.push({ k: 'b_snackbreak', t: sn0, kind: 'block', icon: '🍎', label: 'Snack + small break (up to 15 min)', time: btFmt(sn0), color: '#EF5350', on: !!snd && (snd.status === 'approved' || snd.status === 'submitted'), pts: cfg.blockPts, mins: 15, startM: sn0, endM: sn0 + 15, snackBreak: true, b: { id: 'snackbreak', title: 'Snack + small break', own: true, _label: '🍎 Snack', _t: 585 } }); }
 
   blocks.forEach(function (b, i) {
@@ -34447,6 +34468,7 @@ function MyDayList(props) {
   if (props.flow && rows.some(function (r) { return r.kind === 'habit' && /\bbed\b/i.test(r.label); })) rows = rows.filter(function (r) { return !(r.kind === 'chore' && /beds? made|make (your |the )?beds?/i.test(r.label)); });
   if (typeof maRowOk === 'function') rows = rows.filter(function (r) { return maRowOk(pid, r); });
   if (props.kinds) rows = rows.filter(function (r) { return props.kinds.indexOf(r.kind) >= 0 && (r.kind !== 'block' || !props.blockAct || r.b.activity === props.blockAct); });
+  rows.forEach(function (r) { var lo = lcl[r.k]; if (lo && Date.now() - lo.ts < 25000) r.on = lo.on; });
   rows.forEach(function (r) { r.skip = !r.on && !!skips[r.k]; });
   rows.sort(function (a, b) { return a.t - b.t; });
   var doneN = rows.filter(function (r) { return r.on || r.skip; }).length;
@@ -34556,6 +34578,7 @@ function MyDayList(props) {
     var key = nowR.hid || nowR.k, stt = hst[key], el = stt ? Date.now() - stt : 0, left = nowR.mins ? nowR.mins * 60 - el / 1000 : null, a = left == null ? 0 : Math.abs(Math.round(left));
     return h('div', { style: { background: 'rgba(255,213,79,.12)', border: '3px solid #FFD54F', borderRadius: 20, padding: 18, marginBottom: 12 } },
       h('div', { style: { fontSize: 14, fontWeight: 900, color: '#FFD54F', letterSpacing: 1 } }, 'NEXT UP' + (autoT ? ' · 🤖 auto timer' : '')),
+      typeof TimerModePick === 'function' && h(TimerModePick, { pid: pid }),
       h('div', { style: { fontSize: 26, fontWeight: 900, color: '#fff', margin: '4px 0' } }, nowR.icon + ' ' + nowR.label),
       nowR.mins && h('div', { style: { fontSize: stt ? 56 : 22, fontWeight: 900, color: left != null && left < 0 ? '#FF8A80' : '#fff', fontFamily: 'ui-monospace,Menlo,monospace' } }, stt ? (left < 0 ? '+' : '') + Math.floor(a / 60) + ':' + ('0' + (a % 60)).slice(-2) : nowR.mins + ' min'),
       h('div', { style: { display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' } },
@@ -40450,6 +40473,7 @@ function TeacherHome(props) {
       h('div', { style: { fontSize: 22, fontWeight: 900, color: '#fff' } }, '👩‍🏫 Mom / Teacher'),
       h('div', { style: { fontSize: 14, color: '#C5CAE9', lineHeight: 1.5 } }, 'Day ' + tday + ' · ' + ssDayLabel(tday) + (en ? ' · ' + en[3] : '') + '. What to say, how to say it, and the answers. Only you can see this.'),
       !props.day && h('div', { style: { fontSize: 13, color: '#FFB74D', marginTop: 4 } }, 'Daily lessons have not started yet, so this shows the last review day. Slide the days below to pick another.')),
+    typeof CatchUpQuizCard === 'function' && h(CatchUpQuizCard, { key: 'cqtop' + tday, day: tday, fixed: true }),
     h(SchoolDayPicker, { day: props.day, autoDay: props.autoDay, viewDay: props.viewDay, setViewDay: props.setViewDay, restart: props.restart, openSet: props.openSet, setSetOpen: props.setSetOpen }),
     h('div', { style: { fontSize: 13, fontWeight: 900, color: '#FFD54F', letterSpacing: 1, marginBottom: 6 } }, 'FOR WHICH CHILD?'),
     h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 } }, [{ id: 'all', name: 'All kids', emoji: '👨‍👩‍👧‍👦' }].concat(kids).map(function (k) { var on = k.id === tk; return h('button', { key: k.id, onClick: function () { setTk(k.id); }, style: { flex: 1, minWidth: 74, minHeight: 48, borderRadius: 14, border: '2px solid ' + (on ? '#FFD54F' : 'rgba(255,255,255,.18)'), background: on ? 'rgba(255,213,79,.18)' : 'rgba(255,255,255,.05)', color: '#fff', fontWeight: 900, fontSize: 15, cursor: 'pointer' } }, (k.emoji || '') + ' ' + k.name); })),
@@ -42619,6 +42643,8 @@ var FIND_ITEMS = [
   ['✨', 'Worship', 'worship daily text spiritual', { dka: 'worship' }, 'any'],
   ['🎵', 'Music class', 'music guitar drums practice', { dka: 'music' }, 'any'],
   ['🧹', 'Chores & jobs', 'chores jobs sop tasks', { tab: 'chores' }, 'tab:work'],
+  ['🔄', 'Restart the day (everyone)', 'restart reset start over day clock fresh', { tab: 'CLOCK' }, 'admin'],
+  ['🤒', 'Sick day — start late', 'sick late start day shift reschedule', { tab: 'CLOCK' }, 'admin'],
   ['⏱', 'Clock in / out', 'clock in out time tracker start day', { tab: 'CLOCK' }, 'any'],
   ['💰', 'Money & wallet', 'money wallet earnings savings cash', { tab: 'money' }, 'tab:money'],
   ['🧾', 'Bills', 'bills rent pay', { tab: 'bills' }, 'tab:money'],
@@ -43126,7 +43152,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v277';
+var FM_BUILD = 'v280';
 (function () {
   function stamp() {
     try {
