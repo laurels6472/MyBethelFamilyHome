@@ -22720,7 +22720,7 @@ function dkaApplyShift() {
     var sh = syncGet('schoolshift/' + todayKey()), off = sh && sh.fromM > 480 ? sh.fromM - 480 : 0;
     if (window._dkaOff === off) return; window._dkaOff = off;
     var f = function (m) { return (Math.floor(m / 60) % 12 || 12) + ':' + ('0' + (m % 60)).slice(-2); };
-    DKA_BLOCKS.forEach(function (b, i) { var p = DKA_BASE[i].split('-'), pm = function (x) { var q = x.split(':'); var hh = +q[0]; if (hh < 7) hh += 12; return hh * 60 + (+q[1]); }; b.t = off ? f(pm(p[0]) + off) + '-' + f(pm(p[1]) + off) : DKA_BASE[i]; });
+    DKA_BLOCKS.forEach(function (b, i) { var base = DKA_BASE[i], pm = function (x) { var q = String(x).replace(/[^0-9:]/g, '').split(':'); var hh = +q[0]; if (hh < 7) hh += 12; return hh * 60 + (+q[1]); }; if (!off) { b.t = base; return; } if (base.indexOf('-') < 0) { b.t = f(Math.min(1439, pm(base) + off)) + ' PM+'; return; } var p = base.split('-'); b.t = f(Math.min(1439, pm(p[0]) + off)) + '-' + f(Math.min(1439, pm(p[1]) + off)); });
     try { window.dispatchEvent(new Event('fm-dka-shift')); } catch (e) {}
   } catch (e) {}
 }
@@ -34449,17 +34449,17 @@ function MyDayList(props) {
     var evs = calS[0]; if (!Array.isArray(evs)) evs = evs ? Object.keys(evs).map(function (q) { return evs[q]; }) : [];
     evs.forEach(function (ev, i) { if (!ev || !ev.title || (ev.who && ev.who !== 'all' && ev.who !== pid)) return; var tm = /(\d{1,2})(?::(\d\d))? ?(AM|PM)/i.exec(ev.time || ''), t0 = tm ? ((+tm[1] % 12) + (/pm/i.test(tm[3]) ? 12 : 0)) * 60 + (+tm[2] || 0) : 600; var kk = 'e_' + rtHash(ev.title + i); rows.push({ k: kk, t: t0 + i / 100, kind: 'event', icon: '📅', label: ev.title, time: ev.time || '', color: '#1A73E8', on: !!ddone[kk], pts: ev.pts == null ? 5 : +ev.pts, mins: null, startM: tm ? t0 : null, endM: null, dd: kk }); });
     if (props.flow) [[590, '9:50 AM'], [735, '12:15 PM'], [900, '3:00 PM']].forEach(function (q) { var kk = 'e_potty' + q[0]; rows.push({ k: kk, t: q[0], kind: 'event', tag: 'Break', icon: '🚽', label: 'Potty break + wash hands', time: q[1], color: '#4DB6AC', on: !!ddone[kk], pts: 1, mins: 5, startM: q[0], endM: q[0] + 5, dd: kk }); });
-    Object.keys(tkAll).forEach(function (id) { var t = tkAll[id]; if (!t || typeof t !== 'object' || !(t.title || t.desc)) return; if (t.assignedTo && t.assignedTo !== pid) return; if (!t.assignedTo && t.status && t.status !== 'open' && t.status !== 'pending') return; var on0 = /awaiting|approved|done/.test(t.status || ''); rows.push({ k: 't_' + id, t: 930, kind: 'task', grp: 'day', icon: '🏠', label: t.title || t.desc, color: '#9C8DC4', on: on0, pts: +t.pts || +t.points || 5, mins: null, tk: t }); });
+    Object.keys(tkAll).forEach(function (id) { var t = tkAll[id]; if (!t || typeof t !== 'object' || !(t.title || t.desc)) return; if (t.assignedTo && t.assignedTo !== pid) return; if (!t.assignedTo && t.status && t.status !== 'open' && t.status !== 'pending') return; var on0 = /awaiting|approved|done/.test(t.status || ''); rows.push({ k: 't_' + id, t: mdLs(pid, 930), kind: 'task', grp: 'day', icon: '🏠', label: t.title || t.desc, color: '#9C8DC4', on: on0, pts: +t.pts || +t.points || 5, mins: null, tk: t }); });
     if (props.flow && typeof ssLessons === 'function' && typeof ssKid === 'function' && ssKid(pid) && wdN > 0 && wdN < 6) { var lsn = []; try { lsn = ssLessons(pid, cuTodayDay()); } catch (e) {} lsn.forEach(function (ls, i) { var pg = sprog[ls.key]; rows.push({ k: 'l_' + String(ls.key).replace(/[^a-z0-9_]/gi, '_'), t: 645 + i / 100, kind: 'lesson', grp: 'day', icon: '📘', label: ls.label, color: '#5C6BC0', on: !!(pg && (pg.done || pg.status === 'submitted' || pg.status === 'approved')), pts: 2, mins: null, ls: ls, pg: pg }); }); }
     var lib = sopS[0] || DEFAULT_SOPS, nm0 = String(name || '').toLowerCase();
-    Object.keys(lib || {}).forEach(function (dp) { (lib[dp] || []).forEach(function (sp) { if (!sp || sp.status === 'archived' || !/daily/i.test(sp.freq || '')) return; var a = String(sp.assignedTo || '').toLowerCase(); var isKid = (typeof FAMILY !== 'undefined' ? FAMILY : []).some(function (m) { return m.id === pid && m.role === 'child'; }); if (!a || !(a === String(pid).toLowerCase() || a === nm0 || (isKid && /^(all|everyone|kids|children)$/.test(a)))) return; var kk = 's_' + sp.id; rows.push({ k: kk, t: 960, kind: 'sop', grp: 'day', icon: '📋', label: sp.title + (sp.steps && sp.steps.length ? ' (' + sp.steps.length + ' steps)' : ''), color: '#8E24AA', on: !!ddone[kk], pts: +sp.pts || 5, mins: null, dd: kk }); }); });
+    Object.keys(lib || {}).forEach(function (dp) { (lib[dp] || []).forEach(function (sp) { if (!sp || sp.status === 'archived' || !/daily/i.test(sp.freq || '')) return; var a = String(sp.assignedTo || '').toLowerCase(); var isKid = (typeof FAMILY !== 'undefined' ? FAMILY : []).some(function (m) { return m.id === pid && m.role === 'child'; }); if (!a || !(a === String(pid).toLowerCase() || a === nm0 || (isKid && /^(all|everyone|kids|children)$/.test(a)))) return; var kk = 's_' + sp.id; rows.push({ k: kk, t: mdLs(pid, 960), kind: 'sop', grp: 'day', icon: '📋', label: sp.title + (sp.steps && sp.steps.length ? ' (' + sp.steps.length + ' steps)' : ''), color: '#8E24AA', on: !!ddone[kk], pts: +sp.pts || 5, mins: null, dd: kk }); }); });
   })();
   var PER = [['morning', '☀️', 360, 'Morning habit'], ['afternoon', '🌤', 900, 'Afternoon habit'], ['evening', '🌙', 1140, 'Evening habit']];
   if (typeof rtHabits === 'function') PER.forEach(function (p) {
     if (props.hidePeriod === p[0]) return;
     rtHabits(name, pid, p[0], ohS[0], haS[0]).forEach(function (label, i) {
       var pr = rtParse(label), id = p[0] + '_' + rtHash(label);
-      rows.push({ k: 'h_' + id, t: p[2] + i / 100, kind: 'habit', icon: p[1], label: pr.text, color: '#7CB342', on: !!hdone[id], ts: hdone[id] || 0, pts: cfg.habitPts, mins: pr.mins, per: p[0], hid: id, raw: label });
+      rows.push({ k: 'h_' + id, t: mdLs(pid, p[2]) + i / 100, kind: 'habit', icon: p[1], label: pr.text, color: '#7CB342', on: !!hdone[id], ts: hdone[id] || 0, pts: cfg.habitPts, mins: pr.mins, per: p[0], hid: id, raw: label });
     });
   });
   var chores = [];
@@ -34467,7 +34467,7 @@ function MyDayList(props) {
   chores.forEach(function (it, i) {
     var r = odone[it.id], rec = r && r.period === rtPeriod(it.freq) ? r : null, p = oprog[it.id] && oprog[it.id].period === rtPeriod(it.freq) ? oprog[it.id] : null;
     var tt = /dinner|evening|bed ?time|night|before bed/i.test(it.label) ? 1110 : /before school|morning|wake|breakfast|\bbeds?\b/i.test(it.label) ? 405 : 930;
-    var tm = /(\d{1,2})(?::(\d\d))? ?(AM|PM)\b/i.exec(it.label), dueM = null; if (tm) { dueM = ((+tm[1] % 12) + (/pm/i.test(tm[3]) ? 12 : 0)) * 60 + (+tm[2] || 0); tt = dueM; }
+    var tm = /(\d{1,2})(?::(\d\d))? ?(AM|PM)\b/i.exec(it.label), dueM = null; if (tm) { dueM = ((+tm[1] % 12) + (/pm/i.test(tm[3]) ? 12 : 0)) * 60 + (+tm[2] || 0); tt = dueM; } else tt = mdLs(pid, tt);
     rows.push({ k: 'c_' + it.id, t: tt + i / 100, kind: 'chore', dueM: dueM, icon: '🧹', label: it.label, color: '#26A69A', on: !!rec && (rec.status === 'approved' || rec.status === 'submitted'), pts: it.pts || 5, mins: it.est || null, it: it, rec: rec, prog: p });
   });
   if (props.flow && rows.some(function (r) { return r.kind === 'habit' && /\bbed\b/i.test(r.label); })) rows = rows.filter(function (r) { return !(r.kind === 'chore' && /beds? made|make (your |the )?beds?/i.test(r.label)); });
@@ -43159,7 +43159,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v281';
+var FM_BUILD = 'v282';
 (function () {
   function stamp() {
     try {
