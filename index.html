@@ -42635,9 +42635,8 @@ var MANUAL_DOCS = {"1":"1lqMgk7KxFvD2PDwRUjy0ouc2ezY7qrAQoNyKzp2WxTo","2":"10D-m
 function mdocUrl(day) { var id = MANUAL_DOCS[day]; return id ? ("https://docs.google.com/document/d/" + id + "/edit") : ""; }
 function mdocLog(day, dl, say) { var u = mdocUrl(day); if (!u) return false; window.open(crUrl("Day " + day + " · " + dl + " — Teacher manual + answers (TEACHER ONLY)", "Private teacher doc: what to say, the song, and the answer key. Only the teacher can open it. Do not assign this to students — choose yourself only or save it as a draft.", "assignment", u), "_blank"); say("Classroom is open with the link only. Choose yourself only (or save as a draft), never the kids."); return true; }
 function tdSend(title, text, say) {
-  var url = crUrl(title, text, 'assignment', null);
-  if (url.length > 7500) { try { var cp = navigator.clipboard.writeText(title + '\n\n' + text); if (cp && cp.catch) cp.catch(function () {}); } catch (e) {} window.open(crUrl(title, 'The full text is copied. Tap in this box and paste it here.', 'assignment', null), '_blank'); say('Copied. Paste it into the Classroom description box, then Assign.'); }
-  else { window.open(url, '_blank'); say('Classroom is open. Choose who it is for, then Assign.'); }
+  var cp = chOpen(title, text, null);
+  say(cp ? 'Copied. Tap the description box in Classroom, Paste, choose who it is for, then Assign.' : 'Classroom is open. Choose who it is for, then Assign.');
 }
 function ManualSend(props) {
   var h = React.createElement, day = props.day, mS = React.useState(''), msg = mS[0], setMsg = mS[1], wS = React.useState(false), warn = wS[0], setWarn = wS[1];
@@ -42789,9 +42788,15 @@ function chKidRead(day, sid) {
   });
   return out.length ? 'For: ' + st.name + ' only.\n\n' + out.join('\n\n') : '';
 }
+function fmCopy(text) {
+  var ok = false;
+  try { var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length); ok = !!document.execCommand('copy'); document.body.removeChild(ta); } catch (e) {}
+  try { var cp = navigator.clipboard && navigator.clipboard.writeText(text); if (cp) { ok = true; if (cp.catch) cp.catch(function () {}); } } catch (e) {}
+  return ok;
+}
+// ALWAYS copy the text (line breaks kept) and open Classroom with a short paste note. Putting the text in the link squashes it into one block.
 function chOpen(title, text, link) {
-  var url = crUrl(title, text, 'assignment', link), copied = false;
-  if (url.length > 7500) { try { var cp = navigator.clipboard.writeText(title + '\n\n' + text); if (cp && cp.catch) cp.catch(function () {}); } catch (e) {} url = crUrl(title, 'The full text is copied. Tap in this box and paste it here.', 'assignment', link); copied = true; }
+  var copied = fmCopy(text), url = copied ? crUrl(title, 'Paste the text here: tap this box, then Paste.', 'assignment', link) : crUrl(title, text, 'assignment', link);
   window.open(url, '_blank'); return copied;
 }
 function ClassroomDayHub(props) {
@@ -42830,8 +42835,8 @@ function ClassroomDayHub(props) {
         var dh = docLink('ashelyn'), dl = docLink('mykah'); if (dh) { link = dh; L.push('', 'Quiz doc (older kids): ' + dh); } if (dl) L.push('Quiz doc (Mykah): ' + dl); if (dh || dl) L.push('Answer only the ' + cls[2] + ' section (2 questions).'); }
       else L.push(QZ ? 'No quiz question for this class today.' : 'No quiz question today. Do today’s lesson and class work.'); }
     mark(chKey(day, c), { ts: Date.now() });
-    chOpen(cls[2] + ' · Day ' + day + ' — attendance' + (c === 'worship' ? '' : ' + quiz'), L.join('\n'), link);
-    say('Classroom is open. Pick the ' + cls[2] + ' class, choose all students, then Assign.');
+    var cp0 = chOpen(cls[2] + ' · Day ' + day + ' — attendance' + (c === 'worship' ? '' : ' + quiz'), L.join('\n'), link);
+    say(cp0 ? 'Copied. In Classroom pick the ' + cls[2] + ' class, choose all students, paste in the box, then Assign.' : 'Classroom is open. Pick the ' + cls[2] + ' class, choose all students, then Assign.');
   }
   // ONE CHILD AT A TIME: science, language arts, history, writing — the quiz on quiz days, the lesson on lesson days
   function kidSend(c, kid) {
@@ -43430,7 +43435,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v295';
+var FM_BUILD = 'v296';
 (function () {
   function stamp() {
     try {
