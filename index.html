@@ -42848,12 +42848,17 @@ function ClassroomDayHub(props) {
   }
   function kidText(c, kid) { try { return c === 'script' ? chKidScript(day, kid) : chKidRead(day, kid); } catch (e) { return ''; } }
   function joinN(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1]; }
-  function kidGroup(c, kid) { var strip = function (t) { return String(t || '').replace(/^For: [^\n]*only\.\n*/, ''); }, me = strip(kidText(c, kid)); return CH_KIDS.filter(function (k) { return k === kid || (!!me && strip(kidText(c, k)) === me); }); }
+  function kidGroup(c, kid) { if (c === 'script' && ['ryan', 'kayla', 'ashelyn'].indexOf(kid) !== -1) { var og = ['ryan', 'kayla', 'ashelyn'].filter(function (k) { return !!kidText(c, k); }); if (og.length > 1) return og; } var strip = function (t) { return String(t || '').replace(/^For: [^\n]*only\.\n*/, ''); }, me = strip(kidText(c, kid)); return CH_KIDS.filter(function (k) { return k === kid || (!!me && strip(kidText(c, k)) === me); }); }
   function kidSendMore(c, kid) {
     var t = kidText(c, kid), lab = CH_PER.filter(function (x) { return x[0] === c; })[0][2], N = nm(kid);
     if (!t) { say('Nothing written for ' + N + ' on this day yet.'); return; }
     var g = kidGroup(c, kid), GN = joinN(g.map(nm));
-    if (g.length > 1) t = t.replace(/^For: [^\n]*only\./, 'For: ' + GN + ' (the same for all of them).');
+    if (c === 'script' && g.indexOf('ashelyn') !== -1 && g.length > 1) {
+      var nz = function (x) { return String(x).replace(/\b(Ryan|Kayla|Ashelyn)\b/g, 'the student'); }, bk = g.filter(function (k) { return k !== 'ashelyn'; })[0], bt = nz(kidText(c, bk)).replace(/^For: [^\n]*only\.\n*/, ''), at = nz(kidText(c, 'ashelyn')).replace(/^For: [^\n]*only\.\n*/, ''), have = {}, extra = [];
+      bt.split('\n').forEach(function (x) { have[x] = 1; });
+      at.split('\n').forEach(function (x) { if (x.trim() && !have[x] && extra.indexOf(x) === -1) extra.push(x); });
+      t = 'For: ' + GN + '.\n\n' + bt + (extra.length ? '\n\nASHELYN — her questions are a little easier. Use these in place of the matching ones above:\n' + extra.join('\n') : '');
+    } else if (g.length > 1) t = t.replace(/^For: [^\n]*only\./, 'For: ' + GN + ' (the same for all of them).');
     g.forEach(function (k) { mark(chKey(day, c, k), { ts: Date.now() }); });
     var cp = chOpen('Day ' + day + ' · ' + ssDayLabel(day) + ' — ' + lab + ' — ' + GN, t, null);
     say(g.length > 1 ? (cp ? 'Copied. In Classroom choose ' + GN + ' together, paste it in the box, then Assign. This one send covers all of them.' : 'Classroom is open. Choose ' + GN + ' together, then Assign. This one send covers all of them.') : (cp ? 'Copied. In Classroom choose only ' + N + ', paste it in the box, then Assign.' : 'Classroom is open for ' + N + '. Choose only ' + N + ', then Assign.'));
@@ -43425,7 +43430,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v294';
+var FM_BUILD = 'v295';
 (function () {
   function stamp() {
     try {
