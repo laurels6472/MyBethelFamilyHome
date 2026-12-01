@@ -224,7 +224,7 @@ try{({})?._test;}catch(e){console.log('[FM] Updating for iOS compatibility');}
 <script>
 // Firebase
 var db=null;
-var FM_BUILD='b3-'+'20261009';var _fmFbErr='';function initFirebase(cfg){try{if(typeof firebase==='undefined')throw new Error('Firebase library did not load (firebase is not defined)');if(firebase.apps.length)firebase.app().delete();firebase.initializeApp(cfg);db=firebase.database();try{if(typeof firebase.auth==='function'){window._fmAuthErr='';firebase.auth().onAuthStateChanged(function(u){window._fmUid=u?u.uid:null;});firebase.auth().signInAnonymously().catch(function(e){window._fmAuthErr=String((e&&e.code)||e);});}else{window._fmAuthErr='auth library not loaded';}}catch(ea){window._fmAuthErr=String(ea);}try{localStorage.setItem('fb_cfg',JSON.stringify(cfg));}catch(x){}return true;}catch(e){_fmFbErr=String((e&&e.message)||e);console.error(e);return false;}}
+var FM_BUILD='b3-'+'20261009';var _fmFbErr='';function initFirebase(cfg){try{if(typeof firebase==='undefined')throw new Error('Firebase library did not load (firebase is not defined)');if(firebase.apps.length)firebase.app().delete();firebase.initializeApp(cfg);db=firebase.database();try{if(typeof firebase.auth==='function'){window._fmAuthErr='';firebase.auth().onAuthStateChanged(function(u){window._fmUid=u?u.uid:null;if(u){setTimeout(function(){try{fmQFlush();}catch(e){}},600);}});firebase.auth().signInAnonymously().catch(function(e){window._fmAuthErr=String((e&&e.code)||e);});}else{window._fmAuthErr='auth library not loaded';}}catch(ea){window._fmAuthErr=String(ea);}try{localStorage.setItem('fb_cfg',JSON.stringify(cfg));}catch(x){}return true;}catch(e){_fmFbErr=String((e&&e.message)||e);console.error(e);return false;}}
 // To hard-wire sync for EVERY device, paste your Firebase config object here (or use Admin > Sync Setup + a device link).
 var FM_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCeztnV2Kw2aImhrINlN1NbkinCdJpUS94",
@@ -243,15 +243,28 @@ var FM_FIREBASE_CONFIG = {
   var s=FM_FIREBASE_CONFIG?JSON.stringify(FM_FIREBASE_CONFIG):localStorage.getItem('fb_cfg');
   if(s)try{initFirebase(JSON.parse(s));}catch(e){}
 })();
-function syncSet(p,v){if(/^pins\/(laurel|eric)$/.test(p)){localStorage.setItem('_s_'+p.replace(/[^a-zA-Z0-9]/g,'_'),JSON.stringify(v));return;}localStorage.setItem('_s_'+p.replace(/[^a-zA-Z0-9]/g,'_'),JSON.stringify(v));if(db)db.ref('argilan/'+p).set(v).then(function(){fmQDone(p);}).catch(function(){fmQAdd(p,v);});}
+function syncSet(p,v){if(/^pins\/(laurel|eric)$/.test(p)){localStorage.setItem('_s_'+p.replace(/[^a-zA-Z0-9]/g,'_'),JSON.stringify(v));return;}localStorage.setItem('_s_'+p.replace(/[^a-zA-Z0-9]/g,'_'),JSON.stringify(v));if(db)db.ref('argilan/'+p).set(v).then(function(){fmQDone(p);try{if(window._fmPend&&JSON.stringify(window._fmPend[p])===JSON.stringify(v))delete window._fmPend[p];}catch(e){}}).catch(function(){fmQAdd(p,v);try{setTimeout(fmQFlush,2500);setTimeout(fmQFlush,9000);}catch(e){}});}
 function syncGet(p){try{return JSON.parse(localStorage.getItem('_s_'+p.replace(/[^a-zA-Z0-9]/g,'_')));}catch(e){return null;}}
 // Unsent-write queue: if Firebase is offline/slow/errors, the write is kept and retried automatically (every 20s, when the phone comes back online, and when the app opens). Nothing is lost and nobody has to fix anything.
 function fmQGet(){try{return JSON.parse(localStorage.getItem('_fm_q')||'{}');}catch(e){return {};}}
 function fmQPut(q){try{var k=Object.keys(q);if(k.length>300){k.slice(0,k.length-300).forEach(function(x){delete q[x];});}localStorage.setItem('_fm_q',JSON.stringify(q));}catch(e){}}
 function fmQAdd(p,v){var q=fmQGet();q[p]=v;fmQPut(q);}
 function fmQDone(p){var q=fmQGet();if(q[p]!==undefined){delete q[p];fmQPut(q);}}
-function fmQFlush(){try{if(typeof db==='undefined'||!db)return;var q=fmQGet();Object.keys(q).forEach(function(p){db.ref('argilan/'+p).set(q[p]).then(function(){fmQDone(p);}).catch(function(){});});}catch(e){}}
+function fmQFlush(){try{if(typeof db==='undefined'||!db)return;var q=fmQGet();Object.keys(q).forEach(function(p){try{db.ref('argilan/'+p).set(q[p]).then(function(){fmQDone(p);try{if(window._fmPend&&JSON.stringify(window._fmPend[p])===JSON.stringify(q[p]))delete window._fmPend[p];}catch(e){}}).catch(function(){});}catch(e){}});}catch(e){}}
 try{setInterval(fmQFlush,20000);window.addEventListener('online',fmQFlush);setTimeout(fmQFlush,4000);}catch(e){}
+// ═══ v294: local-first sync — every tap shows at once, even if the online database is slow or says no ═══
+window._fmPend = {}; try { window._fmPend = fmQGet(); } catch (e) {}
+window._fmSubs = [];
+function fmDeepSet(o, parts, v) { if (!parts.length) return v; var r = (o && typeof o === 'object' && !Array.isArray(o)) ? Object.assign({}, o) : {}; var k = parts[0]; if (parts.length === 1) { if (v === null || v === undefined) delete r[k]; else r[k] = v; } else { r[k] = fmDeepSet(r[k], parts.slice(1), v); } return r; }
+function fmDeepGet(o, parts) { for (var i = 0; i < parts.length; i++) { if (o === null || o === undefined || typeof o !== 'object') return null; o = o[parts[i]]; } return o === undefined ? null : o; }
+function fmOverlay(p, v) { var P = window._fmPend || {}; Object.keys(P).forEach(function (w) { if (w === p) v = P[w]; else if (w.indexOf(p + '/') === 0) v = fmDeepSet(v, w.slice(p.length + 1).split('/'), P[w]); else if (p.indexOf(w + '/') === 0) v = fmDeepGet(P[w], p.slice(w.length + 1).split('/')); }); return v; }
+function fmEcho(p, v) { (window._fmSubs || []).slice().forEach(function (sb) { try { sb.push(p, v); } catch (e) {} }); }
+window.fmToast = function (msg) { try { var o = document.getElementById('fm-toast'); if (o && o.parentNode) o.parentNode.removeChild(o); var d = document.createElement('div'); d.id = 'fm-toast'; d.textContent = msg; d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:84px;z-index:2147483001;background:#4CAF82;color:#000;border-radius:14px;padding:14px 16px;font-weight:900;font-size:16px;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.45);pointer-events:none'; document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2600); } catch (e) {} };
+(function () { try {
+  var st = document.createElement('style'); st.textContent = 'button:not(:disabled):active,[role=button]:active{transform:scale(.96);filter:brightness(1.25)}.fm-rip{position:fixed;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:rgba(255,255,255,.6);pointer-events:none;z-index:2147483000;animation:fmrip .45s ease-out forwards}@keyframes fmrip{to{transform:scale(7);opacity:0}}';
+  document.head.appendChild(st);
+  document.addEventListener('pointerdown', function (e) { try { var el = e.target, ok = false; for (var i = 0; i < 6 && el && el.nodeType === 1; i++) { if (el.tagName === 'BUTTON' || el.tagName === 'A' || el.tagName === 'SELECT' || el.getAttribute('role') === 'button' || (el.tagName === 'INPUT' && /checkbox|radio|button|submit/.test(el.type)) || getComputedStyle(el).cursor === 'pointer') { ok = true; break; } el = el.parentElement; } if (!ok || (el && el.disabled)) return; var d = document.createElement('div'); d.className = 'fm-rip'; d.style.left = e.clientX + 'px'; d.style.top = e.clientY + 'px'; document.body.appendChild(d); setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 500); } catch (x) {} }, true);
+} catch (e) {} })();
 function mpReportText(o){var L=['Music practice — '+o.date,o.name+' · '+o.inst+' · Lesson '+o.lesson+(o.title?': '+o.title:''),'Time practiced today: '+(o.mins||0)+' minutes'];if(o.week!=null)L.push('This week: '+o.week+' minutes');L.push('Practice notes: '+(o.notes||'(none yet)'));return L.join('\n');}
 function mpToday(){var t=new Date();return t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2);}
 function mpMerge(id,d){var o=Object.assign({},d||{}),td=mpToday(),c=syncGet('music_practice/'+id+'/'+td);if(c&&(!o[td]||(c.ts||0)>=(o[td].ts||0)))o[td]=c;return o;}
@@ -267,7 +280,10 @@ var _backupData = (function(){
 })();
 syncSet = function(p, v) {
   setSyncStatus('syncing');
-  _originalSyncSet(p, v);
+  if (v && typeof v === 'object') { try { v = JSON.parse(JSON.stringify(v)); } catch (e) {} }
+  try { window._fmPend[p] = v; } catch (e) {}
+  try { _originalSyncSet(p, v); } catch (e) { try { delete window._fmPend[p]; localStorage.setItem('_s_' + p.replace(/[^a-zA-Z0-9]/g, '_'), JSON.stringify(v)); } catch (e2) {} }
+  try { fmEcho(p, v); } catch (e) {}
   if (v === null) { try { var _pre = '_s_' + p.replace(/[^a-zA-Z0-9]/g, '_') + '_', _ks = []; for (var _i = 0; _i < localStorage.length; _i++) { var _k = localStorage.key(_i); if (_k.indexOf(_pre) === 0) _ks.push(_k); } _ks.forEach(function (_k) { localStorage.removeItem(_k); }); var _q = fmQGet(); Object.keys(_q).forEach(function (_x) { if (_x.indexOf(p + '/') === 0) delete _q[_x]; }); fmQPut(_q); } catch (e) {} }
   try { Object.keys(_backupData).forEach(function (k) { if (k.indexOf(p + '/') === 0) delete _backupData[k]; }); } catch (e) {}
   try { window.dispatchEvent(new CustomEvent('fm-local', { detail: p })); } catch (e) {}
@@ -290,7 +306,15 @@ function restoreFromBackup(path){
 
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function syncOn(p,cb,nulls){var l=syncGet(p);if(l!==null)cb(l);var ref=null,fn=null,had=false,key='_s_'+p.replace(/[^a-zA-Z0-9]/g,'_');if(db){ref=db.ref('argilan/'+p);fn=function(s){var v=s.val();if(v!==null){had=true;localStorage.setItem(key,JSON.stringify(v));cb(v);}else if(nulls&&(had||l!==null)){had=false;l=null;localStorage.removeItem(key);cb(null);}else if(v===null&&l!==null&&nulls===undefined){}};ref.on('value',fn);}return function(){if(ref&&fn)ref.off('value',fn);};}
+function syncOn(p,cb,nulls){var l=syncGet(p);if(l!==null)cb(l);var ref=null,fn=null,had=false,dead=false,tries=0,last=l,key='_s_'+p.replace(/[^a-zA-Z0-9]/g,'_');
+  var sub={push:function(wp,wv){var nv;if(wp===p)nv=wv;else if(wp.indexOf(p+'/')===0)nv=fmDeepSet(last,wp.slice(p.length+1).split('/'),wv);else if(p.indexOf(wp+'/')===0)nv=fmDeepGet(wv,p.slice(wp.length+1).split('/'));else return;
+    if(nv===null||nv===undefined){if(nulls&&last!==null){had=false;last=null;cb(null);}return;}
+    if(JSON.stringify(nv)===JSON.stringify(last))return;last=nv;cb(nv);}};
+  try{window._fmSubs.push(sub);}catch(e){}
+  if(db){ref=db.ref('argilan/'+p);fn=function(s){var v=fmOverlay(p,s.val());if(v!==null&&v!==undefined){had=true;try{localStorage.setItem(key,JSON.stringify(v));}catch(e){}last=v;cb(v);}else if(nulls&&(had||l!==null)){had=false;l=null;last=null;try{localStorage.removeItem(key);}catch(e){}cb(null);}};
+    var cancel=function(){if(dead)return;try{ref.off('value',fn);}catch(e){}if(tries++<8)setTimeout(function(){if(!dead){try{ref.on('value',fn,cancel);}catch(e){}}},3000*tries);};
+    ref.on('value',fn,cancel);}
+  return function(){dead=true;try{var i=window._fmSubs.indexOf(sub);if(i>=0)window._fmSubs.splice(i,1);}catch(e){}if(ref&&fn)ref.off('value',fn);};}
 // window.storage polyfill
 window.storage={
   get:function(k){return new Promise(function(res,rej){var v=localStorage.getItem('ws_'+k);if(v===null)rej(new Error('nf'));else res({key:k,value:v});});},
@@ -32162,6 +32186,7 @@ function StartMyDay(props) {
     !clocked ? h('div', null, h('div', { style: { fontSize: 18, fontWeight: 900, color: '#fff', margin: '2px 4px 8px' } }, '⏱ Start my day'), props.dayEl, props.topEl, typeof HelpAsk === 'function' && h(HelpAsk, { pid: pid, name: nm, addNotif: props.addNotif }), typeof ExcuseCodeTile === 'function' && h(ExcuseCodeTile, { pid: pid, name: nm, addNotif: props.addNotif })) : h('div', null, midEl, step2Inner, kidPost)) : null;
   var lsM = sd.lateStart && sd.lateStart.fromM, isAdm = !!window._isAdminSession || (!isKid && props.role !== 'child');
   function setLate(m) {
+    try { fmToast(m ? '🤒 Sick day set — the whole family starts at ' + mFmt(m) : '↩ Sick day cleared'); } catch (e) {}
     var mem = (typeof FAMILY !== 'undefined' ? FAMILY : []).filter(function (p) { return !p.deleted; });
     mem.forEach(function (p) { try { syncSet('schoolshift/' + todayKey(), m ? { fromM: m, sick: true } : null); var pp = 'startday/' + todayKey() + '/' + p.id, cur = syncGet(pp) || {}; syncSet(pp, Object.assign({}, cur, { lateStart: m ? { fromM: m, sick: true } : null, lateAsked: m ? true : cur.lateAsked })); if (typeof exApply === 'function') exApply(p.id, p.name, !!m, 'admin'); } catch (e) {} });
   }
@@ -32399,7 +32424,12 @@ function rtDefaults(name, period) {
 function rtList(v) { return Array.isArray(v) ? v.filter(Boolean) : (v && typeof v === 'object' ? Object.values(v).filter(Boolean) : null); }
 function rtHabits(name, pid, period, own, all) {
   var L = rtList(own && own[period]) || rtList(all && all[period]) || rtDefaults(name, period);
-  return L.filter(function (x) { return !/glass of water/i.test(String(x)) && (period !== 'morning' || rtNotMorningHabit(x)); });
+  L = L.filter(function (x) { return !/glass of water/i.test(String(x)) && (period !== 'morning' || rtNotMorningHabit(x)); });
+  if (period === 'morning' && !L.some(function (x) { return /jehovah|\bpray/i.test(String(x)); })) {
+    var wi = -1; L.some(function (x, i) { if (/^wake/i.test(String(x))) { wi = i; return true; } return false; });
+    L = L.slice(); L.splice(wi + 1, 0, '🙏 Talk to Jehovah — say good morning | 2');
+  }
+  return L;
 }
 var RT_CARD = { background: 'rgba(255,255,255,.06)', border: '1px solid rgba(255,255,255,.12)', borderRadius: 16, padding: 14, marginBottom: 12 };
 
@@ -32759,6 +32789,7 @@ function DcConfirm(props) {
 // Clears a path everywhere: Firebase, this device's saved copies of it AND its children, and any unsent copies waiting to be re-sent.
 function fmClearPath(p) {
   try { syncSet(p, null); } catch (e) {}
+  try { var pk = '_fm_perm_' + String(p).replace(/[^a-zA-Z0-9]/g, '_'), dk2 = []; for (var j = 0; j < localStorage.length; j++) { var kk = localStorage.key(j); if (kk.indexOf(pk) === 0) dk2.push(kk); } dk2.forEach(function (kk) { localStorage.removeItem(kk); }); } catch (e) {}
   try { var pre = '_s_' + p.replace(/[^a-zA-Z0-9]/g, '_') + '_', ks = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(pre) === 0) ks.push(k); } ks.forEach(function (k) { localStorage.removeItem(k); }); var q = fmQGet(); Object.keys(q).forEach(function (x) { if (x.indexOf(p + '/') === 0) delete q[x]; }); fmQPut(q); } catch (e) {}
   try { window.dispatchEvent(new CustomEvent('fm-local', { detail: p })); } catch (e) {}
 }
@@ -32841,12 +32872,14 @@ function DayClock(props) {
   var total = started ? (end - sd.dayStart) / 1000 : 0;
   var acc = started ? dcAccounted(data, sd.dayStart, end) : 0, un = Math.max(0, total - acc);
   function startDay() {
+    try { fmToast('✅ Clocked in at ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })); } catch (e) {}
     try { var nw = new Date(), nm0 = nw.getHours() * 60 + nw.getMinutes(), wd0 = nw.getDay(), autoLate = !sd.lateStart && nm0 > 495 && wd0 > 0 && wd0 < 6; syncSet(key, Object.assign({}, sd, { dayStart: Date.now(), dayEnd: null, clockedAt: sd.clockedAt || Date.now() }, autoLate ? { lateStart: { fromM: nm0 }, lateAsked: true } : {})); if (autoLate && !syncGet('schoolshift/' + todayKey())) syncSet('schoolshift/' + todayKey(), { fromM: nm0 }); } catch (e) {}
     // step 1 of the day: clock into My Time while getting ready
     try { if (typeof clockInActivity === 'function' && !(typeof clockActiveList === 'function' && clockActiveList(data).length)) clockInActivity(pid, props.sessions || {}, props.onUpdate, 'free', { label: 'Getting ready' }); } catch (e) {}
     try { if (window._fmKid && window._fmGo) setTimeout(function () { window._fmGo('habits'); try { window.scrollTo(0, 0); } catch (e) {} }, 350); } catch (e) {}
   }
   function endDay() {
+    try { fmToast('🏁 Day ended'); } catch (e) {}
     if (typeof clockOutAll === 'function') clockOutAll(pid, props.sessions || {}, props.onUpdate);
     try { syncSet(key, Object.assign({}, sd, { dayEnd: Date.now() })); } catch (e) {}
   }
@@ -35923,11 +35956,24 @@ var fpDay = function (d) { d = d || new Date(); return d.getFullYear() + '-' + (
 function fpFmt(n) { return typeof prFmt === 'function' ? prFmt(n) : 'B$' + (+n || 0).toFixed(2); }
 function fpUsd(n) { return '$' + (+n || 0).toFixed(2); }
 function fpDeep(o, parts, val) { var r = Object.assign({}, o || {}); if (parts.length === 1) { if (val === null) delete r[parts[0]]; else r[parts[0]] = val; } else r[parts[0]] = fpDeep(r[parts[0]], parts.slice(1), val); return r; }
+// Permanent records (Classroom green checks, quiz-posted marks, Mykah 1:1): kept in a local mirror too, so a slow or failed sync can never make a check disappear. Only an administrator reset clears them.
+var FP_PERM = /^(school\/cr_sent2$|classroom\/quizposted\/|school\/mykah1on1$)/;
+function fpPermKey(p) { return '_fm_perm_' + String(p).replace(/[^a-zA-Z0-9]/g, '_'); }
+function fpPermGet(p) { try { return JSON.parse(localStorage.getItem(fpPermKey(p)) || '{}') || {}; } catch (e) { return {}; } }
+function fpPermSave(p, o) { try { localStorage.setItem(fpPermKey(p), JSON.stringify(o || {})); } catch (e) {} }
+function fpMergeM(v, m) { if (v != null && (typeof v !== 'object' || Array.isArray(v))) return v; var mm = m && typeof m === 'object' ? m : {}; return Object.keys(mm).length ? Object.assign({}, mm, v || {}) : v; }
 function fpDoc(path, def) {
-  var s = React.useState(function () { var v = null; try { v = syncGet(path); } catch (e) {} return v == null ? def : v; });
-  var pr = React.useRef(path);
-  React.useEffect(function () { if (pr.current !== path) { pr.current = path; var l0 = null; try { l0 = syncGet(path); } catch (e) {} s[1](l0 == null ? def : l0); } var u = syncOn(path, function (v) { s[1](v == null ? def : v); }, true); return function () { if (u) u(); }; }, [path]);
-  var put = function (sub, v) { s[1](function (o) { return fpDeep(o, sub.split('/'), v); }); try { syncSet(path + '/' + sub, v); } catch (e) {} };
+  var perm = FP_PERM.test(path);
+  var s = React.useState(function () { var v = null; try { v = syncGet(path); } catch (e) {} v = v == null ? def : v; return perm ? fpMergeM(v, fpPermGet(path)) : v; });
+  var pr = React.useRef(path), rr = React.useRef(null);
+  React.useEffect(function () {
+    if (pr.current !== path) { pr.current = path; var l0 = null; try { l0 = syncGet(path); } catch (e) {} l0 = l0 == null ? def : l0; s[1](perm ? fpMergeM(l0, fpPermGet(path)) : l0); }
+    var u = syncOn(path, function (v) { rr.current = v; var nv = v == null ? def : v; if (perm) { if (v != null) fpPermSave(path, fpMergeM(v, fpPermGet(path))); nv = fpMergeM(nv, fpPermGet(path)); } s[1](nv); }, true);
+    var heal = null;
+    if (perm) heal = setTimeout(function () { try { var m = fpPermGet(path), r = rr.current && typeof rr.current === 'object' ? rr.current : {}; Object.keys(m).forEach(function (k) { if (m[k] != null && r[k] === undefined) syncSet(path + '/' + k, m[k]); }); } catch (e) {} }, 5000);
+    return function () { if (u) u(); if (heal) clearTimeout(heal); };
+  }, [path]);
+  var put = function (sub, v) { if (perm) { try { fpPermSave(path, fpDeep(fpPermGet(path), sub.split('/'), v)); } catch (e) {} } s[1](function (o) { return fpDeep(o, sub.split('/'), v); }); try { syncSet(path + '/' + sub, v); } catch (e) {} };
   return [s[0], put];
 }
 function fpCfg(cfg) { cfg = cfg || {}; return { rates: Object.assign({}, FP_CFG_DEF.rates, cfg.rates || {}), split: Object.assign({}, FP_CFG_DEF.split, cfg.split || {}), cap: cfg.cap != null ? +cfg.cap : FP_CFG_DEF.cap, sopPay: cfg.sopPay != null ? +cfg.sopPay : FP_CFG_DEF.sopPay }; }
@@ -42585,7 +42631,7 @@ function DayQuizSendIn(props) {
 function tdDayLabel(day) { try { return ssDayLabel(day); } catch (e) { return ''; } }
 function tdReadText(day) { var a = (typeof KIDS_READ !== 'undefined' && KIDS_READ[day]) || []; return a.map(function (x) { return x[1]; }).join('\n\n'); }
 function tdManualText(day) { try { if (typeof msHas === 'function' && msHas(day)) return msText(day) + sojManualText(day); var e = (typeof DKA_CURRICULUM !== 'undefined' && DKA_CURRICULUM[day - 1]) || []; return String(scScriptFor(day, e[7]) || '') + sojManualText(day); } catch (x) { return ''; } }
-var MANUAL_DOCS = {"1":"1GPEkRtoy7onEaZfWyDgmK6LcwJ3CAjZ1rGrcth--r_8","2":"10vL43UpnjPHwn4Hn4CnKcnYahbkOyoyLLxA_MfGAeko","3":"1QFARoKyEpOcxD1_UPfZahezliuCUBiGz75Ap3scavA0","4":"1QTc2t-dmOxD_v7D5VqoTzXiMm5W91XRD8T3jAcOXqD4","5":"1wR2v1MZyorbQtqhc0pAlww9VGTXdu_Sf8Gp3mW32hps","6":"1gQAa7BdEM7nRoVvFDNOaeuUparRCdcOs000hL4k4pmI","7":"1fKhOr0kVBCC0WKtz305QopZ-CDvmcCNPdykaBdfRS-s","8":"1dAhMV3DCQl9qq4ACMTLsSLgveWxFFcxUHlwSRTgF6CA","9":"1gg8PcLZ8SI6D8MMEJV7KIeCmKtPjn5oZ1q599ar8EfQ","10":"1UJe3y19BvuydSmMNWdsa--2ZeW8wy-keTq-soa-VGoY","11":"1quxXxlpoOQMAZtnzMq_JOhmrZdiMDIqZeyePv8WYCgs","12":"1yPW9rDbDaVVRWdwGf8DsoGPRtZYvxSG6DcZuCIPQ5zs","13":"1P56EePjY6VbwBuafoDdeerrGiersyPlTLMREhGZLUjU","14":"1dqQPNjXb_JDRY-Oci2L-Vhu12b2Hz35hiqFjRECC1yw","15":"1zLQa8v6q5WqxAcn9XhMEEkvzG8k7xbKCT_EOup_1fx0","16":"1aDSukSfNEAE_Neg1uJ_a-S4tXold_m_3-6UvXvcaN28","17":"1weg7LUGfZ6DwZWzdYYLXYnlM5xBJJp7lsK7MUzURwcc","18":"1VUId5aV-GOEJbubgNZqisJ4xpyhh-jdCmpGOSjk-tvc","19":"1ubuqrCuxUz1ixARstnDGT8-WyMZSLMdzOuuLPAMARRU","20":"1HcOJuXFfTy2XJ_e54P0B8Nd-rRMgujviPrt4necffOc","21":"1glGcIO7c5NhIaKZDn-Lzclaq_AbDNZx867eCQs_NT8U","22":"1Bz0A_gQUBH_AZQAlT4F_7vq30CAxnZngigW6XVkW8Zg","23":"1y22bYsOwM-i5sJrtmr3uFvBtpO-Q_b12-2exsf0Yb5w","24":"1M6V00eZeW0dNsc5Cu_gL7oCKbTcCI2eI1z91NlMpZbE","25":"1A7ehIQCMWbiNe68Goi8boBGZM8C_dmlGep1-_cKXYew","26":"1Yt22LIeV7bw7CCT9LnkH3zOHrqbAdi9a8eNYSlol7yM","27":"1bTPwkFn_9412CCvHVvHmQSGMKFta0vs-Lmd2fHwz4aA","28":"1GBZJOCFCnLRJQQLsO1BlO9J9fscI7N4pIjnbKkZ5eQE","29":"11QmhFSVaZCxitzy5Hbtby6sV4e-WXAbhddbfOx2MPz4","30":"1gR7IGIGeR1rEMJGZzX7sG0_4Vun-nHPfp-oSYaNgFvM","31":"1RGiQX7uh9G_oUraiG26p70-Cknvg7PeltOTU_Lxjo7I","32":"1dLTSi1QJYBFEzn2AAFZSpEvYKyfzqcPzlE4lgX6fCXo","33":"1G1hTdm3otkwAUikCZLZv3cM3Z_FIiEjc8cs6NS5g0Uk","34":"1A0bJPWJSh0Ey9HouC7TjAAYUy8z0uMIt3nDbj6uELho","35":"1nUfT5rbFR6Ldlbvu6Fcw88uOj4YLImxQieN2OPKTO0g","36":"1fG0ewKsiJ2f5Tzd33DwLGTCyf4F4ChBY-rf0Kk4dDOA","37":"1uYtXt_PiwK777WRUUdpfKLSR-IkOcXJYa6VuN7jgbmM","38":"1ojh4eTWQCVSQGeQ800BBN4AAz-1wrEPbPZIKtDhVYJI","39":"1mgUO70IKpTIWkF00S5B78f4wn4lx50EzVzo9tSxO1GY","40":"1uHER_l4eJc3Ih6F5-8aYrvho8oKOezKE7WoNj0U_cyA"};
+var MANUAL_DOCS = {"1":"1lqMgk7KxFvD2PDwRUjy0ouc2ezY7qrAQoNyKzp2WxTo","2":"10D-mEk99OsvQfPWxbn2EKB7SnLqr-gkGwZtTd0Gzino","3":"1D50XPP0flbHH9GkhBXSA8rzb1s11nT7YukTbHylk2o0","4":"13Z_ZmS74-wE-NmayXuT64faQS7OjH-DlOomM57Et3t0","5":"1ZDATNr2nG5-nI8WQ0LdA7W8cx7h-D82kJaAzNy_DnFw","6":"1LAzoAp6C7C6A0bYjSfyIh2mj6gV8ahKCp8KqheqbmUI","7":"1Ius3gh5xxpqwWsu04bxoVZ7qUz2u5f_bq9KJ5FG5Iu0","8":"1ydXQqvFFEcbto0s7zNYuo6_27LW3lZOQ0mYud_hoYF0","9":"1g1Af2nl6FvZ78I1PK9sCrkuaGUdp7NXPShTClATkoRs","10":"1GUBrua4i3_iCl-I_l4eMtZkDee8eQPU8zg5-cu-agl8","11":"1q1omrZrVAxgh_u-Zh9s2Nc4TZIgq5hyTCMXUcKYimWw","12":"1-8LweX7loM5SKof1oW9K0p18TlH548fAiW5W_wg0TS0","13":"1H9SuJ479-yvIUxI4UjmSRnyZcv1s0RG4bQq1-EGiirY","14":"1Ks40_15Mel-tHhT0b75SEw5RQFuyHe59hmohq-gQN_k","15":"1RFnAYp_MMdaNwecsmA3bjc5NxXg1xbsHgOgEE6hPEyk","16":"1Q_RrSJEGtd-guguaRh5WIJnrq2btIMBZPPly5TUW3rM","17":"14394eOkYHDK5eIQ5z2cB4XrXpNos6FhgqCf7D6TMrV8","18":"1JNht6Qa7kCtsc5jbjFH16riQcMEIs-TUDq7897zqMS8","19":"13RjXiQTU4T1gH2viKMqzG-67MTS_kS7jrXu7SpoxKZE","20":"1GS8DNNen8asyE28PS2emSinffFB8X1NlZfZa-pxLBgU","21":"1EjEuYSUZGANrlDd5zRTb7PwbLs1nAtv9Lr6qrvX0HqA","22":"1v62LuU4sy3Mkqen1d-bw3L6YbKnNNkkH9o8l2E_okpY","23":"19AJTKHkyqzuj2A65C1JtjrUxBWzSM4PG9jrjTstEHd8","24":"1d_PWXgtWLswW4xBLb30W6nez4EIsUqvOq1vnDOUKmUE","25":"13wb-YLDfTgBRF2JIjRahJYBTT56bMCAsG_gLG621-3M","26":"1KttM5Dro4cka2IWcdN6CscKhM5VUqvKZec5COoMmTTM","27":"1TPvk4Pho3WWwt5fyLfpKrX-aC7dsIUA8uTkTmWevHOw","28":"1H2e_oHk_DpghtGTKWt02Y51vXrWpboen8S_1Icl1iDA","29":"1bNCh40QQFH9I73aX0ycinkr0alhCn-cvi9iqsY4Kp2Y","30":"137PptyJ7mLqiQa5Xjt72K819QR8T3Se4A4JvAmy05_A","31":"1VgM7LC5k2El-Es2LQabVJctFhA22jPGXn6jhKYSoor0","32":"1uWGUEvpH0jZ5ZQfJcPf50VoA_Kr4xIq98vX1Qx2-j2Q","33":"1t-FL9G1QbF-s1TSfMhq9dQKm7t46fiVX2iW7fXMVDyQ","34":"1RJNXe3XVy86wKU6syHdcMxcxildTOWKe15De5bAC57w","35":"17ZAd97z3ug3ud4OTODoqtRvBi00iVPICr5gAD-IvuUg","36":"1UH_BkibJW9XP-oVRQ-zMcYUS_WLjb8KJotfDPja4yqk","37":"1mmHNAvtfiDd-2rVdgJZVYuDTA1gzVmXZstJYx2ey0_Y","38":"1yGB-F6HqbXvYszLe6fBOgo9swja-oA4O9MjKYPzvg2I","39":"1tMg58QpuOY-HWFPvosgkHEsN1Lsw2wm8hq2k2eDpD10","40":"1-JXwaehO6a_kClsfG0wSBnKCTca5tEZDtS99JYsaRyc"};
 function mdocUrl(day) { var id = MANUAL_DOCS[day]; return id ? ("https://docs.google.com/document/d/" + id + "/edit") : ""; }
 function mdocLog(day, dl, say) { var u = mdocUrl(day); if (!u) return false; window.open(crUrl("Day " + day + " · " + dl + " — Teacher manual + answers (TEACHER ONLY)", "Private teacher doc: what to say, the song, and the answer key. Only the teacher can open it. Do not assign this to students — choose yourself only or save it as a draft.", "assignment", u), "_blank"); say("Classroom is open with the link only. Choose yourself only (or save as a draft), never the kids."); return true; }
 function tdSend(title, text, say) {
@@ -42801,12 +42847,16 @@ function ClassroomDayHub(props) {
     say(cp ? 'Copied. In Classroom pick ' + cls[2] + ', choose only ' + N + ', paste, then Assign.' : 'Classroom is open for ' + N + '. Pick ' + cls[2] + ', choose only ' + N + ', then Assign.');
   }
   function kidText(c, kid) { try { return c === 'script' ? chKidScript(day, kid) : chKidRead(day, kid); } catch (e) { return ''; } }
+  function joinN(a) { return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' & ' + a[a.length - 1]; }
+  function kidGroup(c, kid) { var strip = function (t) { return String(t || '').replace(/^For: [^\n]*only\.\n*/, ''); }, me = strip(kidText(c, kid)); return CH_KIDS.filter(function (k) { return k === kid || (!!me && strip(kidText(c, k)) === me); }); }
   function kidSendMore(c, kid) {
     var t = kidText(c, kid), lab = CH_PER.filter(function (x) { return x[0] === c; })[0][2], N = nm(kid);
     if (!t) { say('Nothing written for ' + N + ' on this day yet.'); return; }
-    mark(chKey(day, c, kid), { ts: Date.now() });
-    var cp = chOpen('Day ' + day + ' · ' + ssDayLabel(day) + ' — ' + lab + ' — ' + N, t, null);
-    say(cp ? 'Copied. In Classroom choose only ' + N + ', paste it in the box, then Assign.' : 'Classroom is open for ' + N + '. Choose only ' + N + ', then Assign.');
+    var g = kidGroup(c, kid), GN = joinN(g.map(nm));
+    if (g.length > 1) t = t.replace(/^For: [^\n]*only\./, 'For: ' + GN + ' (the same for all of them).');
+    g.forEach(function (k) { mark(chKey(day, c, k), { ts: Date.now() }); });
+    var cp = chOpen('Day ' + day + ' · ' + ssDayLabel(day) + ' — ' + lab + ' — ' + GN, t, null);
+    say(g.length > 1 ? (cp ? 'Copied. In Classroom choose ' + GN + ' together, paste it in the box, then Assign. This one send covers all of them.' : 'Classroom is open. Choose ' + GN + ' together, then Assign. This one send covers all of them.') : (cp ? 'Copied. In Classroom choose only ' + N + ', paste it in the box, then Assign.' : 'Classroom is open for ' + N + '. Choose only ' + N + ', then Assign.'));
   }
   var wS = React.useState(false), warn = wS[0], setWarn = wS[1];
   function sendManual() { var t = ''; try { t = tdManualText(day); } catch (e) {} if (!t && !mdocUrl(day)) { say('Nothing written for this day yet.'); return; } if (!warn) { setWarn(true); return; } setWarn(false); mark(chKey(day, 'manual'), { ts: Date.now() }); if (mdocUrl(day)) { mdocLog(day, ssDayLabel(day), say); return; } tdSend('Day ' + day + ' · ' + ssDayLabel(day) + ' — Teacher manual', t, say); }
@@ -42814,9 +42864,11 @@ function ClassroomDayHub(props) {
   var btn = function (bg, fg, fn, t, extra) { return h('button', { onClick: fn, style: Object.assign({ minHeight: 48, background: bg, color: fg, border: 'none', borderRadius: 12, fontWeight: 900, fontSize: 15, cursor: 'pointer' }, extra || {}) }, t); };
   var sec = function (t) { return h('div', { style: { fontSize: 12, fontWeight: 900, color: '#FFD54F', letterSpacing: 1, margin: '12px 0 6px' } }, t); };
   var chk = function (k, size) { return h('button', { onClick: function () { flip(k); }, 'aria-label': 'sent mark', style: { width: size, height: size, borderRadius: 14, border: '2px solid ' + (on(k) ? '#4CAF82' : 'rgba(255,255,255,.3)'), background: on(k) ? '#4CAF82' : 'transparent', color: on(k) ? '#000' : '#999', fontWeight: 900, fontSize: 24, cursor: 'pointer' } }, on(k) ? '✓' : ''); };
-  function kidRow(c, enabled, fn) {
+  function kidRow(c, enabled, fn, sub, grp) {
+    var hint = ''; if (grp) { var seen = {}, parts = []; CH_KIDS.forEach(function (k) { if (!enabled(k)) return; var g = grp(c[0], k), id = g.join(','); if (g.length > 1 && !seen[id]) { seen[id] = 1; parts.push(joinN(g.map(nm))); } }); if (parts.length) hint = 'Same text, one send covers: ' + parts.join(' · '); }
     return h('div', { key: c[0], style: { marginBottom: 10 } },
       h('div', { style: { fontSize: 15, fontWeight: 900, color: '#fff', marginBottom: 4 } }, c[1] + ' ' + c[2]),
+      (sub || hint) && h('div', { style: { fontSize: 12, color: '#C5CAE9', margin: '-2px 0 6px', lineHeight: 1.45 } }, [sub, hint].filter(Boolean).join(' · ')),
       h('div', { style: { display: 'flex', gap: 6 } }, CH_KIDS.map(function (k) {
         var o = on(chKey(day, c[0], k)), has = enabled(k);
         return h('div', { key: k, style: { flex: 1, textAlign: 'center' } },
@@ -42836,8 +42888,8 @@ function ClassroomDayHub(props) {
       h('button', { onClick: function () { send(c[0]); }, style: { flex: 1, minHeight: 56, textAlign: 'left', background: o ? 'rgba(76,175,130,.35)' : '#1A73E8', color: '#fff', border: o ? '2px solid #4CAF82' : 'none', borderRadius: 14, padding: '8px 12px', fontWeight: 900, fontSize: 16, cursor: 'pointer' }, 'aria-label': c[2] }, c[1] + ' ' + c[2], h('div', { style: { fontSize: 12, fontWeight: 600, opacity: .9 } }, c[0] === 'worship' ? 'Attendance + Daily Text · everyone' : hasQ ? 'Attendance + quiz question · everyone' : 'Attendance + class work · everyone')), chk(k, 56)); }),
     sec('🧒 ONE CHILD AT A TIME — tap a name to send just theirs'),
     CH_PER.slice(0, 4).map(function (c) { return kidRow(c, function () { return true; }, kidSend); }),
-    sec('📖 INSTRUCTIONS & READING — one child at a time'),
-    CH_PER.slice(4).map(function (c) { return kidRow(c, function (k) { return !!kidText(c[0], k); }, kidSendMore); }),
+    sec('📖 INSTRUCTIONS & READING'),
+    CH_PER.slice(4).map(function (c) { return kidRow(c, function (k) { return !!kidText(c[0], k); }, kidSendMore, c[0] === 'script' ? 'Lesson steps for each class, at each child’s level.' : 'The day’s reading page, to read out loud.', kidGroup); }),
     sec('👩‍🏫 FOR YOU'),
     h('div', { style: { display: 'flex', gap: 8, alignItems: 'center' } },
       h('button', { onClick: sendManual, disabled: !mt && !mdocUrl(day), style: { flex: 1, minHeight: 52, textAlign: 'left', background: !mt ? 'rgba(255,255,255,.06)' : on(chKey(day, 'manual')) ? 'rgba(76,175,130,.35)' : 'rgba(255,152,0,.35)', color: mt ? '#fff' : '#889', border: on(chKey(day, 'manual')) ? '2px solid #4CAF82' : 'none', borderRadius: 14, padding: '8px 12px', fontWeight: 900, fontSize: 15, cursor: mt ? 'pointer' : 'default' } }, '👩‍🏫 Teacher manual + answers', mdocUrl(day) && h('div', { style: { fontSize: 11, fontWeight: 600 } }, 'private Google Doc · log in Classroom (link only)'), !mt && !mdocUrl(day) && h('div', { style: { fontSize: 11, fontWeight: 600 } }, 'not written for this day yet')), chk(chKey(day, 'manual'), 52)),
@@ -43373,7 +43425,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v291';
+var FM_BUILD = 'v294';
 (function () {
   function stamp() {
     try {
