@@ -37053,6 +37053,16 @@ function HabitRow(props) {
 <script>
 // ═══ v49 DAILY GOOGLE CLASSROOM BUTTON, SCHOOL-MONEY STRIP, E&L SALES (wholesale web distributor + web store) ═══
 var CR_APP_URL = 'https://laurels6472.github.io/MyBethelFamilyHome/';
+// Each child's own Google Classroom class (used when no valid Classroom link is saved in Settings; never a Docs link).
+var CR_KID_CLASS = { ryan: 'ODg5NDE1MzUzOTk2', kayla: 'ODg5NDE1OTMxMjky', ashelyn: 'ODg5NDE2MTc5OTg3', mykah: 'ODg5NDE2NzUyOTI3' };
+function crKidUrl(cl, kid) {
+  cl = cl || {}; var k = (cl.kids || {})[kid], m = cl.main, ok = function (u) { return typeof u === 'string' && /^https:\/\/classroom\.google\.com\//.test(u); };
+  if (ok(k)) return k; if (CR_KID_CLASS[kid]) return 'https://classroom.google.com/w/' + CR_KID_CLASS[kid] + '/t/all'; if (ok(m)) return m; return 'https://classroom.google.com';
+}
+function crCopy(txt, done, fail) {
+  function legacy() { try { var t = document.createElement('textarea'); t.value = txt; t.style.position = 'fixed'; t.style.opacity = '0'; document.body.appendChild(t); t.focus(); t.select(); var ok = document.execCommand('copy'); document.body.removeChild(t); ok ? done() : fail(); } catch (e) { fail(); } }
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, legacy); else legacy(); } catch (e) { legacy(); }
+}
 var CR_SUBJ = [['bible', '📖 Bible'], ['science', '🔬 Science'], ['lang', '✍️ Language Arts'], ['math', '➗ Math'], ['history', '🏛 History'], ['comp', '💻 Computer'], ['money', '💰 Money']];
 var CR_KIDS = ['mykah', 'ashelyn', 'kayla', 'ryan'];
 function crS() { return { card: { background: 'rgba(255,255,255,.05)', border: '1px solid rgba(255,255,255,.1)', borderRadius: 14, padding: 12, marginBottom: 10 }, inp: { background: 'rgba(255,255,255,.08)', border: '1px solid rgba(255,255,255,.2)', borderRadius: 8, color: '#fff', padding: 7, fontSize: 12, boxSizing: 'border-box' }, btn: function (bg) { return { background: bg || '#039BE5', color: '#fff', border: 'none', borderRadius: 18, padding: '7px 13px', fontWeight: 800, fontSize: 12, cursor: 'pointer' }; } }; }
@@ -38504,7 +38514,7 @@ function BigCatchCard(props) {
         }));
     }),
     !admin && !locked && h('div', { style: { display: 'flex', gap: 8 } }, btn('rgba(255,255,255,.14)', '#fff', function () { save(status || 'draft'); }, '💾 Save for later', true), btn('#4CAF82', '#000', function () { if (answered < qs.length) { if (!window.confirm((qs.length - answered) + ' questions are still empty. Turn it in anyway?')) return; } save('submitted'); }, '📤 Turn it in', true)),
-    !admin && answered > 0 && h('div', { style: { display: 'flex', gap: 8, marginTop: 8 } }, btn('#1A73E8', '#fff', function () { bcCopy(bcAnswersText(s, qs, ans, Date.now()), say, 'Your answers were copied'); try { var cl = syncGet('school/classroom') || {}; setTimeout(function () { window.open(((cl.kids || {})[sid]) || cl.main || 'https://classroom.google.com', '_blank', 'noopener'); }, 400); } catch (e) {} }, '🎓 Copy my answers + open Google Classroom', true)),
+    !admin && answered > 0 && h('div', { style: { display: 'flex', gap: 8, marginTop: 8 } }, btn('#1A73E8', '#fff', function () { bcCopy(bcAnswersText(s, qs, ans, Date.now()), say, 'Your answers were copied'); try { var cl = syncGet('school/classroom') || {}; setTimeout(function () { window.open(crKidUrl(cl, sid), '_blank', 'noopener'); }, 400); } catch (e) {} }, '🎓 Copy my answers + open Google Classroom', true)),
     !admin && status === 'submitted' && h('div', { style: { background: 'rgba(255,213,79,.15)', borderRadius: 10, padding: 10, color: '#FFD54F', fontWeight: 800, fontSize: 14 } }, '🕓 Turned in — waiting for Mom or Dad to check it.'),
     admin && h('div', { style: { margin: '8px 0', padding: 10, borderRadius: 12, background: 'rgba(26,115,232,.14)', border: '1px solid #1A73E8' } },
       h('div', { style: { fontSize: 14, fontWeight: 900, color: '#fff', marginBottom: 2 } }, '🎓 Put ' + s.name + '’s quiz in Google Classroom'),
@@ -38513,7 +38523,7 @@ function BigCatchCard(props) {
         btn('#1A73E8', '#fff', function () { try { var u = bcClassUrl(s, qs, ans, (sub && sub.submittedAt) || Date.now()); if (u.length > 7000) { bcCopy(bcAnswersText(s, qs, ans, (sub && sub.submittedAt) || Date.now()), say, 'Too long to fill in automatically, so the full text was copied'); setTimeout(function () { window.open(crUrl('Catch-up quiz · ' + s.name + ' · Days ' + qs[0].day + '–' + through, 'Paste the copied answers here.', 'assignment'), '_blank'); }, 500); } else window.open(u, '_blank'); } catch (e) {} }, '🎓 Post to Classroom with ' + s.name + '’s answers'),
         btn('#1A73E8', '#fff', function () { bcCopy(bcClassText(s, qs, null), say, 'Whole quiz copied'); }, '📋 Copy questions only'),
         btn('rgba(255,255,255,.14)', '#fff', function () { bcDownload(s, qs); }, '⬇ Save as text file'),
-        btn('rgba(255,255,255,.14)', '#fff', function () { try { var cl = syncGet('school/classroom') || {}; window.open(((cl.kids || {})[sid]) || cl.main || 'https://classroom.google.com', '_blank', 'noopener'); } catch (e) {} }, '↗ Open Classroom')),
+        btn('rgba(255,255,255,.14)', '#fff', function () { try { var cl = syncGet('school/classroom') || {}; window.open(crKidUrl(cl, sid), '_blank', 'noopener'); } catch (e) {} }, '↗ Open Classroom')),
       h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap' } }, Object.keys(byDay).map(Number).sort(function (a, b) { return a - b; }).map(function (d) { return h('button', { key: d, onClick: function () { bcCopy(bcClassText(s, qs, d), say, 'Day ' + d + ' copied'); }, style: { minHeight: 38, padding: '0 10px', borderRadius: 10, border: '1px solid rgba(255,255,255,.3)', background: 'transparent', color: '#fff', fontWeight: 800, fontSize: 12.5, cursor: 'pointer' } }, 'Day ' + d); }))),
     admin && h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 } },
       status === 'submitted' && btn('#4CAF82', '#000', approve, '✓ Approve — mark everything caught up', true),
@@ -40236,7 +40246,7 @@ function SchoolClassroomRow(props) {
   var clS = ktUse('school/classroom', {}), cl = clS[0] || {}, tiS = ktUse('school/turnin/' + day, {}), ti = Object.assign({}, (typeof ktLocal === 'function' ? ktLocal('school/turnin/' + day, {}) : null) || {}, tiS[0] || {});
   var asS = ktUse('school/assign/' + day + '/' + sid, null), hwS = ktUse('school/homework/' + day + '/' + sid + '/math', null), mS = React.useState(''), qvS = React.useState(false), QZ = typeof ssQuizDay === 'function' && ssQuizDay(day);
   if (!st) return null;
-  var url = ((cl.kids || {})[sid]) || cl.main || 'https://classroom.google.com', done = !!ti[sid];
+  var url = crKidUrl(cl, sid), done = !!ti[sid];
   var task = QZ ? 'Take today’s quiz. Answer in your own words. Your teacher grades every answer.' : asS[0] || (typeof DKA_STUDENT_TASKS !== 'undefined' ? DKA_STUDENT_TASKS[sid] : '') || '';
   var open = function (u) { try { window.open(u, '_blank', 'noopener'); } catch (e) {} };
   var copy = function () { try { navigator.clipboard.writeText('Day ' + day + ' — ' + st.name + '\n' + task); mS[1]('📋 Copied'); setTimeout(function () { mS[1](''); }, 3000); } catch (e) { mS[1]('Copy not available'); } };
@@ -40254,7 +40264,7 @@ function SchoolClassroomRow(props) {
     hwS[0] && hwS[0].text && h('div', { style: { margin: '0 0 8px', padding: 10, borderRadius: 12, background: 'rgba(157,189,240,.12)', border: '1px solid rgba(157,189,240,.45)' } },
       h('div', { style: { color: '#9DBDF0', fontWeight: 900, fontSize: 14, marginBottom: 4 } }, '📄 Math page (added to this homework) · time ' + mdFmt(hwS[0].secs || 0)),
       h('div', { style: { whiteSpace: 'pre-wrap', color: '#fff', fontSize: 13, lineHeight: 1.5, maxHeight: 160, overflowY: 'auto' } }, hwS[0].text),
-      h('button', { onClick: function () { try { navigator.clipboard.writeText((QZ ? dqText(day, ((sid === 'ashelyn' || st.grade >= 10) ? 'hi' : st.grade >= 6 ? 'mid' : 'lo'), (sid === 'ashelyn' ? 12 : st.grade)) + '\n\n' : '') + hwS[0].text); mS[1]('📋 Copied the quiz and math page'); setTimeout(function () { mS[1](''); }, 3000); } catch (e) { mS[1]('Copy not available'); } }, style: { marginTop: 6, background: '#9DBDF0', color: '#111', border: 'none', borderRadius: 10, padding: '8px 12px', fontWeight: 900, fontSize: 13, cursor: 'pointer' } }, '📋 Copy quiz + math page')),
+      h('button', { onClick: function () { crCopy(hwS[0].text, function () { mS[1]('📋 Copied the math page and time'); setTimeout(function () { mS[1](''); }, 3000); }, function () { mS[1]('Copy not available'); }); setTimeout(function () { mS[1](''); }, 3000); }, style: { marginTop: 6, background: '#9DBDF0', color: '#111', border: 'none', borderRadius: 10, padding: '8px 12px', fontWeight: 900, fontSize: 13, cursor: 'pointer' } }, '📋 Copy math page + time')),
     h('div', { style: { display: 'flex', gap: 8, flexWrap: 'wrap' } },
       h('button', { onClick: function () { open(url); }, style: { flex: 1, minWidth: 150, background: '#1A73E8', color: '#fff', border: 'none', borderRadius: 14, padding: 13, fontWeight: 900, fontSize: 15, cursor: 'pointer' } }, '🎓 Open Google Classroom'),
       !admin && h('button', { onClick: function () { try { syncSet('school/turnin/' + day + '/' + sid, done ? null : Date.now()); } catch (e) {} }, style: { flex: 1, minWidth: 150, background: done ? 'rgba(255,255,255,.14)' : '#4CAF82', color: done ? '#fff' : '#000', border: 'none', borderRadius: 14, padding: 13, fontWeight: 900, fontSize: 15, cursor: 'pointer' } }, done ? '↩ Not turned in' : '✅ I turned it in'),
@@ -42803,24 +42813,6 @@ function ClassroomDayHub(props) {
   var h = React.createElement, day = props.day || 1, today = props.today || chToday(), iso = '';
   try { iso = tcIso(schoolDayDate(day)); } catch (e) {}
   var sS = fpDoc('school/cr_sent2', {}), sent = sS[0] || {}, mark = sS[1];
-  // v300: one-time, merge-only green checks for everything already placed in Google Classroom as drafts (Dec 1, 2026). Never overwrites an existing check and never removes one.
-  var sentRef = React.useRef(sent); sentRef.current = sent; var markRef = React.useRef(mark); markRef.current = mark;
-  React.useEffect(function () {
-    var tm = setTimeout(function () {
-      try {
-        var cur = sentRef.current || {}, mk = markRef.current; if (!mk || cur._mig300) return;
-        var remote = null; try { remote = syncGet('school/cr_sent2'); } catch (e) {} remote = remote && typeof remote === 'object' ? remote : {};
-        if (remote._mig300) return;
-        var has = function (k) { return !!((cur[k] || {}).ts || (remote[k] || {}).ts); }, ts = Date.now(), n = 0;
-        for (var d = 1; d <= 41; d++) {
-          if (d >= 5) ['worship', 'bible'].forEach(function (c) { var k = chKey(d, c); if (!has(k)) { mk(k, { ts: ts }); n++; } });
-          ['science', 'lang', 'history', 'comp'].forEach(function (c) { CH_KIDS.forEach(function (kid) { var k = chKey(d, c, kid); if (!has(k)) { mk(k, { ts: ts }); n++; } }); });
-        }
-        mk('_mig300', { ts: ts, n: n });
-      } catch (e) {}
-    }, 7000);
-    return function () { clearTimeout(tm); };
-  }, []);
   var oS = React.useState(0), logDay = oS[0], setLogDay = oS[1], lS = React.useState(false), logOpen = lS[0], setLogOpen = lS[1], mS = React.useState(''), msg = mS[0], setMsg = mS[1], stS = React.useState({}), st = stS[0], setSt = stS[1];
   var docs = (typeof CUQ_DOCS !== 'undefined' && CUQ_DOCS[day]) || {};
   var names = {}; (typeof FAMILY !== 'undefined' ? FAMILY : []).forEach(function (p) { names[p.id] = p.name; });
@@ -42847,13 +42839,13 @@ function ClassroomDayHub(props) {
     var L = [cls[2] + ' · Day ' + day + ' · ' + ssDayLabel(day) + ' — ALL CHILDREN', '', 'ATTENDANCE', attLine(), ''], link = null;
     if (c === 'worship') L.push('Morning worship: Daily Text · Song · Prayer · Dig Deeper discussion.', 'Daily Text: ' + dtLink, '', sojLine(day));
     else { var qh = qs2('ashelyn', cls[3]), ql = qs2('mykah', cls[3]);
-      if (qh.length || ql.length) { L.push(QZ ? 'TODAY’S QUIZ — say your answers out loud to Mom, then type them in your quiz doc.' : 'TODAY’S QUESTIONS — say your answers out loud to Mom, then type them in your quiz doc.');
+      if (qh.length || ql.length) { L.push(QZ ? 'TODAY’S QUIZ — say your answers out loud to Mom, then type them in your quiz doc.' : (day <= 41 ? 'TODAY’S QUESTIONS — say your answers out loud to Mom, then type them in your quiz doc.' : 'TODAY’S BIBLE QUESTIONS — say your answers out loud to Mom.'));
         if (qh.length) { L.push('Ryan, Kayla & Ashelyn:'); numbered(qh).forEach(function (t) { L.push(t); }); }
         if (ql.length) { L.push('Mykah:'); numbered(ql).forEach(function (t) { L.push(t); }); }
-        var dh = docLink('ashelyn'), dl = docLink('mykah'); if (dh) { link = dh; L.push('', 'Quiz doc (older kids): ' + dh); } if (dl) L.push('Quiz doc (Mykah): ' + dl); if (dh || dl) L.push('Answer only the ' + cls[2] + ' section (2 questions).'); }
+        var dh = (QZ || day <= 41) ? docLink('ashelyn') : '', dl = (QZ || day <= 41) ? docLink('mykah') : ''; if (dh) { link = dh; L.push('', 'Quiz doc (older kids): ' + dh); } if (dl) L.push('Quiz doc (Mykah): ' + dl); if (dh || dl) L.push('Answer only the ' + cls[2] + ' section (2 questions).'); }
       else L.push(QZ ? 'No quiz question for this class today.' : 'No quiz question today. Do today’s lesson and class work.'); }
     mark(chKey(day, c), { ts: Date.now() });
-    var cp0 = chOpen(cls[2] + ' · Day ' + day + ' — attendance' + (c === 'worship' ? '' : ' + quiz'), L.join('\n'), link);
+    var cp0 = chOpen(cls[2] + ' · Day ' + day + ' — attendance' + (c === 'worship' ? '' : (day <= 41 ? ' + quiz' : '')), L.join('\n'), link);
     say(cp0 ? 'Copied. In Classroom pick the ' + cls[2] + ' class, choose all students, paste in the box, then Assign.' : 'Classroom is open. Pick the ' + cls[2] + ' class, choose all students, then Assign.');
   }
   // ONE CHILD AT A TIME: science, language arts, history, writing — the quiz on quiz days, the lesson on lesson days
@@ -43150,7 +43142,7 @@ function MathDrill(props) {
   function markV() { if (!legacy && savedA.v !== 2) putA(kid + '/v', 2); }
   function setAns(i, v) { markV(); var n = Object.assign({}, lcS[0] || savedA.a || {}); n[i] = v; lcS[1](n); clearTimeout(tmr.current); tmr.current = setTimeout(function () { putA(kid + '/a', n); }, 700); }
   function ansText(name) { var Pk = mdProblems(day, level, legacy); return 'Day ' + day + ' math drill (' + MD_NAMES[mdKind(day, level)] + ') — ' + name + '\nMy time: ' + (rec ? mdFmt(rec.secs) + ' (' + Math.floor(rec.secs / 60) + ' min ' + (rec.secs % 60) + ' sec)' : 'not saved yet') + '\n\n' + Pk.map(function (p, i) { var v = cur[i]; return (i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ' + (v === undefined || v === null ? '' : v); }).join('\n'); }
-  function submitCR() { markV(); var t = runAt ? base + (Date.now() - runAt) / 1000 : base; if (runAt) { eS[1](t); rS[1](0); } if (t > 0) put(kid, { secs: Math.round(t), ts: Date.now(), kind: mdKind(day, level) }); clearTimeout(tmr.current); putA(kid + '/a', cur); putA(kid + '/sub', Date.now()); var txt = ansText(ks ? ks.name : kid).replace(/My time: not saved yet/, t > 0 ? 'My time: ' + mdFmt(t) : 'My time: not saved yet'); try { navigator.clipboard.writeText(txt); mS[1]('✅ Saved, added to your homework as a Math page, and copied. Paste it into Google Classroom and turn it in.'); } catch (e) { mS[1]('✅ Saved. Could not copy on this device — ask Mom.'); } try { syncSet('school/homework/' + day + '/' + kid + '/math', { text: txt, secs: Math.round(t > 0 ? t : (rec ? rec.secs : 0)), ts: Date.now(), n: Object.keys(cur).length }); } catch (e) {} var u = (clo.kids || {})[kid] || clo.main || 'https://classroom.google.com'; try { window.open(u, '_blank', 'noopener'); } catch (e) {} }
+  function submitCR() { markV(); var t = runAt ? base + (Date.now() - runAt) / 1000 : base; if (runAt) { eS[1](t); rS[1](0); } if (t > 0) put(kid, { secs: Math.round(t), ts: Date.now(), kind: mdKind(day, level) }); clearTimeout(tmr.current); putA(kid + '/a', cur); putA(kid + '/sub', Date.now()); var txt = ansText(ks ? ks.name : kid).replace(/My time: not saved yet/, t > 0 ? 'My time: ' + mdFmt(t) : 'My time: not saved yet'); crCopy(txt, function () { mS[1]('✅ Saved! Your math answers and your time are copied. In Classroom, open your Math assignment, paste, and turn it in.'); }, function () { mS[1]('✅ Saved in the app. Could not copy on this device — ask Mom.'); }); try { syncSet('school/homework/' + day + '/' + kid + '/math', { text: txt, secs: Math.round(t > 0 ? t : (rec ? rec.secs : 0)), ts: Date.now(), n: Object.keys(cur).length }); } catch (e) {} var u = crKidUrl(clo, kid); setTimeout(function () { try { window.open(u, '_blank', 'noopener'); } catch (e) {} }, 400); }
   function gradeKid(k) { var lv = mdLevel(k.id, k.grade), Pk = mdProblems(day, lv, legacyOf((AS[0] || {})[k.id], (DS[0] || {})[k.id])), a = ((AS[0] || {})[k.id] || {}).a || {}, ok = 0, ans = 0, wrong = []; Pk.forEach(function (p, i) { var v = a[i]; if (v !== undefined && v !== null && String(v).trim() !== '') { ans++; if (String(v).trim() === String(p.ans)) ok++; else wrong.push((i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ' + v + ' (should be ' + p.ans + ')'); } }); return { lv: lv, ok: ok, ans: ans, wrong: wrong, sub: ((AS[0] || {})[k.id] || {}).sub, secs: (((DS[0] || {})[k.id]) || {}).secs }; }
   function teacherReport() { return (typeof ssKids === 'function' ? ssKids() : []).filter(function (k) { return mdLevel(k.id, k.grade) === level; }).map(function (k) { var g = gradeKid(k); return k.name + ' — Day ' + day + ' drill: ' + g.ok + ' correct of ' + g.ans + ' answered' + (g.secs ? ' · time ' + mdFmt(g.secs) : '') + (g.wrong.length ? '\nMissed: ' + g.wrong.join('; ') : ''); }).join('\n\n'); }
   function postDrill() { var Pk = mdProblems(day, level); var body = 'Math drill — ' + MD_NAMES[mdKind(day, level)] + '. Open the app (Today → Math drill), type your answer in each box, time yourself, then press “Submit to Google Classroom”. Or do it here and type your answers and time.\n\n' + Pk.map(function (p, i) { return (i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ____'; }).join('\n'); window.open(crUrl('Day ' + day + ' Math Drill — ' + MD_WHO[level], body, 'assignment'), '_blank'); }
@@ -43461,7 +43453,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v300';
+var FM_BUILD = 'v303';
 (function () {
   function stamp() {
     try {
