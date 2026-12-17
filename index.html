@@ -31852,7 +31852,7 @@ function ParentGate(props) {
   return h('div', { style: FM_PAGE }, h('div', { style: { maxWidth: 360, width: '100%', textAlign: 'center' } },
     h('div', { style: { width: 72, height: 72, borderRadius: '50%', background: person.color, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 38, margin: '0 auto 10px' } }, person.emoji),
     h('div', { style: { fontSize: 20, fontWeight: 900 } }, person.name), h('div', { style: { fontSize: 15, color: '#c8c8d8', margin: '4px 0 16px' } }, title),
-    mode === 'enter' && h('div', null, h('div', { style: { fontSize: 13, color: '#bbb', marginBottom: 10, lineHeight: 1.6 } }, 'This is a new device. Enter the Admin Key one time. After that this device only needs your PIN.'), h('input', { type: 'password', value: k, onChange: function (e) { setK(e.target.value); }, placeholder: 'Admin Key', style: FM_IN }), fmBigBtn('#7E57C2', '#fff', enter, 'Unlock this device', !k)),
+    mode === 'enter' && h('div', null, h('div', { style: { fontSize: 13, color: '#bbb', marginBottom: 10, lineHeight: 1.6 } }, 'This is a new device. Enter the Admin Key one time. After that this device only needs your PIN. Forgot it? The other parent can make you a new one: Admin → Family Code & Admin Key → Reset the Admin Key.'), h('input', { type: 'password', value: k, onChange: function (e) { setK(e.target.value); }, placeholder: 'Admin Key', style: FM_IN }), fmBigBtn('#7E57C2', '#fff', enter, 'Unlock this device', !k)),
     mode === 'migrate' && h('div', null, h('div', { style: { fontSize: 13, color: '#bbb', marginBottom: 10, lineHeight: 1.6 } }, 'To stop anyone else from signing in as a parent, you will make a private Admin Key. First enter your current PIN.'), h('input', { type: 'password', inputMode: 'numeric', maxLength: 4, value: pin, onChange: function (e) { setPin2(e.target.value.replace(/[^0-9]/g, '')); }, placeholder: 'Current PIN', style: FM_IN }), fmBigBtn('#7E57C2', '#fff', checkMigrate, 'Continue', pin.length < 4)),
     mode === 'create' && h('div', null, h('div', { style: { fontSize: 13, color: '#bbb', marginBottom: 10, lineHeight: 1.6 } }, 'Make a private phrase only parents know (8+ characters). New devices need it once before a parent PIN works. Never share it with the children.'), h('input', { type: 'password', value: k, onChange: function (e) { setK(e.target.value); }, placeholder: 'Admin Key', style: FM_IN }), h('input', { type: 'password', value: k2, onChange: function (e) { setK2(e.target.value); }, placeholder: 'Type it again', style: FM_IN }), fmBigBtn('#4CAF82', '#000', create, 'Save Admin Key', !k || !k2)),
     mode === 'blocked' && h('div', { style: { fontSize: 14, color: '#FFB74D', lineHeight: 1.6, marginBottom: 14 } }, 'The Admin Key has not been created yet. Laurel needs to finish owner setup on her own device first (Admin → Sync Setup).'),
@@ -31914,7 +31914,47 @@ function FamilyAccessPanel() {
     has && h('input', { type: 'password', value: cur, onChange: function (e) { setCur(e.target.value); }, placeholder: 'Current Admin Key', style: Object.assign({}, FM_IN, { fontSize: 14, padding: 10 }) }),
     h('input', { type: 'password', value: nk, onChange: function (e) { setNk(e.target.value); }, placeholder: has ? 'New Admin Key (8+ characters)' : 'Create Admin Key (8+ characters)', style: Object.assign({}, FM_IN, { fontSize: 14, padding: 10 }) }),
     h('button', { onClick: setKey, style: { background: '#4CAF82', color: '#000', border: 'none', borderRadius: 20, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' } }, has ? 'Change Admin Key' : 'Save Admin Key'),
-    msg && h('div', { style: { fontSize: 11, color: '#FFB74D', marginTop: 6 } }, msg)));
+    msg && h('div', { style: { fontSize: 11, color: '#FFB74D', marginTop: 6 } }, msg),
+    typeof FmKeyResetBox === 'function' && h(FmKeyResetBox, { onDone: function (m) { setMsg(m); setTick(tick + 1); } })));
+}
+
+
+// ── Reset the Admin Key for the other parent (v307) ──
+function fmPinOf(id) { try { return String((JSON.parse(localStorage.getItem('argilan_pins') || '{}'))[id] || '').trim(); } catch (e) { return ''; } }
+function fmResetKeyByParent(k, by) {
+  return fmSha(k).then(function (hh) {
+    try { localStorage.setItem('fm_adminkey', hh); } catch (e) {}
+    if (typeof db !== 'undefined' && db) { try { db.ref('argilan/security/adminKey').set({ h: hh, ts: Date.now(), by: by }); db.ref('argilan/security/keyReset').set({ by: by, ts: Date.now() }); } catch (e) {} }
+    fmTrust(); return hh;
+  });
+}
+function FmKeyResetBox(props) {
+  var h = React.createElement, S = React.useState;
+  var a = S(false), open = a[0], setOpen = a[1], b = S(''), pin = b[0], setPin = b[1], c = S(''), k1 = c[0], setK1 = c[1], d = S(''), k2 = d[0], setK2 = d[1], e = S(''), msg = e[0], setMsg = e[1], f = S(null), last = f[0], setLast = f[1];
+  var me = window._loginPersonId || '', names = { laurel: 'Laurel', eric: 'Eric' }, other = me === 'laurel' ? 'eric' : 'laurel';
+  React.useEffect(function () { if (typeof db === 'undefined' || !db) return; try { db.ref('argilan/security/keyReset').once('value').then(function (s) { setLast(s.val()); }); } catch (x) {} }, [open]);
+  function go() {
+    if (FM_PARENTS.indexOf(me) < 0) return setMsg('Only Laurel or Eric can reset the Admin Key.');
+    if (!fmPinOf(me)) return setMsg('Set your own 4-digit PIN first (sign out and back in), then come back.');
+    if (pin.trim() !== fmPinOf(me)) return setMsg('That is not your PIN.');
+    if (k1.length < 8) return setMsg('The new Admin Key needs at least 8 characters.');
+    if (k1 !== k2) return setMsg('The two keys do not match.');
+    fmResetKeyByParent(k1, me).then(function () { setPin(''); setK1(''); setK2(''); setOpen(false); props.onDone && props.onDone('✅ New Admin Key saved. Give it to ' + names[other] + ' and write it down on paper.'); });
+  }
+  var lab = { fontSize: 11, color: 'rgba(255,255,255,.6)', lineHeight: 1.6, marginBottom: 8 };
+  if (!open) return h('div', { style: { marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.12)' } },
+    h('div', { style: lab }, '🆘 If ' + names[other] + ' forgot the Admin Key, you can set a new one for them. You do not need the old key — just your own PIN.'),
+    h('button', { onClick: function () { setOpen(true); setMsg(''); }, style: { background: '#FF9800', color: '#000', border: 'none', borderRadius: 20, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer' } }, '🔑 Reset the Admin Key'),
+    last && last.ts && h('div', { style: { fontSize: 10, color: 'rgba(255,255,255,.45)', marginTop: 6 } }, 'Last reset by ' + (names[last.by] || last.by) + ' on ' + new Date(last.ts).toLocaleDateString()));
+  return h('div', { style: { marginTop: 14, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,.12)' } },
+    h('div', { style: { fontSize: 12, fontWeight: 800, color: '#fff', marginBottom: 4 } }, '🔑 Reset the Admin Key — you are signed in as ' + (names[me] || 'a family member')),
+    h('div', { style: lab }, 'Type your own PIN to prove it is you, then choose a new key (8+ characters). Write it on paper and give it to ' + names[other] + '.'),
+    h('input', { type: 'password', inputMode: 'numeric', maxLength: 4, value: pin, onChange: function (x) { setPin(x.target.value.replace(/[^0-9]/g, '')); }, placeholder: 'Your 4-digit PIN', style: Object.assign({}, FM_IN, { fontSize: 14, padding: 10 }) }),
+    h('input', { type: 'password', value: k1, onChange: function (x) { setK1(x.target.value); }, placeholder: 'New Admin Key (8+ characters)', style: Object.assign({}, FM_IN, { fontSize: 14, padding: 10 }) }),
+    h('input', { type: 'password', value: k2, onChange: function (x) { setK2(x.target.value); }, placeholder: 'Type the new key again', style: Object.assign({}, FM_IN, { fontSize: 14, padding: 10 }) }),
+    h('button', { onClick: go, style: { background: '#4CAF82', color: '#000', border: 'none', borderRadius: 20, padding: '8px 14px', fontWeight: 800, fontSize: 12, cursor: 'pointer', marginRight: 8 } }, 'Save new Admin Key'),
+    h('button', { onClick: function () { setOpen(false); }, style: { background: 'rgba(255,255,255,.1)', color: '#fff', border: 'none', borderRadius: 20, padding: '8px 14px', fontWeight: 700, fontSize: 12, cursor: 'pointer' } }, 'Cancel'),
+    msg && h('div', { style: { fontSize: 11, color: '#FFB74D', marginTop: 6 } }, msg));
 }
 
 // ── Live presence: every device says "I'm here" every 25s ──
@@ -43459,7 +43499,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v306';
+var FM_BUILD = 'v307';
 (function () {
   function stamp() {
     try {
