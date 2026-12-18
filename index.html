@@ -32098,6 +32098,7 @@ function StartMyDay(props) {
   var submitted = !!sd.dayEnd;
   var startOpen = stOpen != null ? stOpen : !clocked;
   window._forgotMorning = function () { readyGo({ forgot: true }); };
+  React.useEffect(function () { try { if (props.role === 'child' && !window._isAdminSession && clocked && mornDone && !ready && !submitted) { var gk = 'fm_autoready_' + todayKey() + '_' + pid; if (!localStorage.getItem(gk)) { localStorage.setItem(gk, '1'); readyGo(); try { if (typeof dpToday === 'function' && typeof dpDone === 'function') { var TT = dpToday(), dn = ((TT.st.done || {})[pid]) || {}; ['ready', 'up'].forEach(function (bid) { if (TT.layout.some(function (b) { return b.id === bid; }) && !dn[bid]) dpDone(pid, TT.date, bid); }); } } catch (e2) {} try { if (window.fmToast) window.fmToast('✅ Morning routine done! See what is NEXT at the top.'); } catch (e3) {} } } } catch (e) {} });
   function readyGo(opts) { playOnce('success');
     var forgot = !!(opts && opts.forgot === true), rNow = Date.now(), planned = limMin * 60, elapsed = sd.dayStart ? Math.round((rNow - sd.dayStart) / 1000) : 0, dkR = typeof rtDay === 'function' ? rtDay() : todayKey();
     try { syncSet('startday/' + todayKey() + '/' + pid, Object.assign({}, sd, forgot ? { readyAt: rNow, forgotTimers: true } : { readyAt: rNow })); } catch (e) {}
@@ -43500,7 +43501,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v307';
+var FM_BUILD = 'v308';
 (function () {
   function stamp() {
     try {
@@ -43841,11 +43842,22 @@ function DpNow(props) {
     late && h('div', { style: { fontSize: 13, color: '#FFD54F', fontWeight: 800, marginBottom: 4 } }, late),
     c ? h('div', null, h('div', { style: { fontSize: 12, color: '#90CAF9', fontWeight: 800 } }, 'NOW · until ' + dpFmt(c.e) + ' · ' + left + ' min left'),
       h('div', { style: { fontSize: 22, fontWeight: 900, color: '#fff', margin: '2px 0 8px', lineHeight: 1.25 } }, DP_EMO(c) + ' ' + dpTitle(c)),
+      dpAct(c, pid, admin, function () { setTimeout(function () { tick(function (x) { return x + 1; }); }, 600); }),
       dpBtn(done[c.id] ? '#2E7D32' : '#4CAF82', done[c.id] ? '#fff' : '#000', done[c.id] ? '✅ Done — tap to undo' : '✅ Done' + (+c.pts ? ' (+' + c.pts + ')' : ''), function () { dpDone(pid, T.date, c.id); tick(function (x) { return x + 1; }); }, { width: '100%', fontSize: 17, minHeight: 52 }))
       : h('div', { style: { fontSize: 16, fontWeight: 800, color: '#fff' } }, I.nxt ? 'Free until ' + dpFmt(I.nxt.s) : 'The day is done 🎉'),
-    I.nxt && h('div', { style: { marginTop: 8, fontSize: 14, color: '#cfe3ff' } }, 'NEXT · ' + dpFmt(I.nxt.s) + ' · ' + DP_EMO(I.nxt) + ' ' + dpTitle(I.nxt)));
+    I.nxt && h('div', { style: { marginTop: 8, fontSize: 16, fontWeight: 800, color: '#cfe3ff' } }, '👉 NEXT · ' + dpFmt(I.nxt.s) + ' · ' + DP_EMO(I.nxt) + ' ' + dpTitle(I.nxt)));
 }
-function dpTitle(b) { var t = b.title; try { if (b.id === 'fw' && typeof fwWeek === 'function') { var w = fwWeek(fwCfg()); t += ' — Week ' + w.n + ': ' + w.title; } } catch (e) {} return t; }
+function dpAct(c, pid, admin, bump) {
+  if (admin || !c) return null; var h = React.createElement, id = c.id || '';
+  var isSchool = /^(s\d|ws\d|w1)$/.test(id), isChore = /^(ti|cl|ch|cln|wk|wk2)$/.test(id);
+  var api = window._clockApi || {}, ses = (api.sessions || {})[pid] || {};
+  if (isSchool) { var run = typeof clockActiveList === 'function' && clockActiveList(ses).some(function (r) { return r.activity === 'school'; });
+    return run ? h('div', { style: { marginBottom: 8, fontSize: 14, color: '#9be3bd', fontWeight: 800 } }, '📚 You are clocked into school ✓')
+      : dpBtn('#039BE5', '#fff', '🏫 Clock into school', function () { try { ssStart(pid, api.sessions || {}, api.onUpdate, '📚 School day'); } catch (e) {} bump && bump(); }, { width: '100%', marginBottom: 8, fontSize: 17, minHeight: 52 }); }
+  if (isChore) return dpBtn('#26A69A', '#fff', '🧹 Open my chores', function () { try { window._dashSetTab && window._dashSetTab('chores'); } catch (e) {} }, { width: '100%', marginBottom: 8, minHeight: 52 });
+  return null;
+}
+function dpTitle(b) { var t = b.title; if ((b.id === 'wk' || b.id === 'wk2') && !window._isAdminSession) return 'Chores first, then free time'; try { if (b.id === 'fw' && typeof fwWeek === 'function') { var w = fwWeek(fwCfg()); t += ' — Week ' + w.n + ': ' + w.title; } } catch (e) {} return t; }
 function DP_EMO(b) { return b.e && b.e.length < 5 ? b.e : ''; }
 function DpKidCard(props) {
   var h = React.createElement, oS = React.useState(false), open = oS[0], setOpen = oS[1]; dpUse('dayplan/day/' + dpDay());
