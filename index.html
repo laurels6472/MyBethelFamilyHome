@@ -40353,7 +40353,7 @@ function SchoolSimple(props) {
   var h = React.createElement, kids = ssKids(), admin = !!props.isAdmin;
   var rsS = ktUse('school/restart', null), rsv = rsS[0] || {}, restart = ((rsv.date === '2026-10-26' || rsv.date === '2026-10-21') && (+rsv.day || 12) === 12) ? { date: '2026-11-02', day: 20 } : { date: rsv.date || '2026-11-02', day: +rsv.day || 20 };
   var vdS = React.useState(null), viewDay = vdS[0], setViewDay = vdS[1], lockS = ktUse('school/pastlock', false);
-  var autoDay = (typeof ssQuizToday === 'function' && ssQuizToday()) || ssLessonDay(restart), day = viewDay != null && (admin || (autoDay && (!lockS[0]) && viewDay <= autoDay)) ? viewDay : autoDay, qDay = day || 0;
+  var autoDay = (typeof ssQuizToday === 'function' && ssQuizToday()) || ssLessonDay(restart), day = viewDay != null && (admin || (autoDay && viewDay <= autoDay)) ? viewDay : autoDay, qDay = day || 0;
   var stS = React.useState(false), setOpenSet = stS[0], setSetOpen = stS[1];
   var selS = React.useState(function () { if (admin) return 'teacher'; return (kids.filter(function (k) { return k.id === props.personId; })[0] || kids[0] || {}).id; }), sel = selS[0], setSel = selS[1];
   var teacherMode = admin && sel === 'teacher', allMode = admin && sel === 'all', single = !teacherMode && !allMode, sid = admin ? ((teacherMode || allMode) ? (kids[0] || {}).id : sel) : props.personId, st = ssKid(sid);
@@ -40390,10 +40390,9 @@ function SchoolSimple(props) {
       day ? h('div', { style: { fontSize: 15, fontWeight: 900, color: dayColor(day) } }, 'Day ' + day + ' · ' + (viewDay != null && day !== autoDay ? ssDayLabel(day) : new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' })) + (lessons.length && !QD ? ' · ' + nDone + ' of ' + lessons.length + ' lessons done' : ''))
         : h('div', { style: { fontSize: 14, color: '#FFD54F', fontWeight: 700, lineHeight: 1.5 } }, 'Review quiz first. Regular lessons begin Monday, ' + new Date(restart.date + 'T12:00:00').toLocaleDateString([], { month: 'long', day: 'numeric' }) + '.'),
       lessons.length > 0 && !QD && h('div', { style: { height: 8, background: 'rgba(255,255,255,.12)', borderRadius: 4, overflow: 'hidden', marginTop: 6 } }, h('div', { style: { height: '100%', width: (nDone / lessons.length * 100) + '%', background: '#4CAF82', transition: 'width .4s' } }))),
-    !admin && autoDay && !lockS[0] && autoDay > 1 && h(SchoolDayPicker, { kid: true, sid: sid, prog: prog, day: day, autoDay: autoDay, viewDay: viewDay, setViewDay: setViewDay, restart: restart, openSet: false, setSetOpen: function () {} }),
+    !admin && autoDay && autoDay > 1 && h(SchoolDayPicker, { kid: true, sid: sid, prog: prog, day: day, autoDay: autoDay, viewDay: viewDay, setViewDay: setViewDay, restart: restart, openSet: false, setSetOpen: function () {} }),
     single && day && h(SongCard, { day: day }),
     single && !admin && typeof MykahOneOnOne === 'function' && h(MykahOneOnOne, { sid: sid, admin: admin, day: day }),
-    admin && h(PastLockToggle, null),
     admin && typeof SchoolAutoToggle === 'function' && h(SchoolAutoToggle, null),
     admin && single && day && h(TeacherLessonCard, { day: day, onAdv: props.onAdv }),
     single && viewDay == null && typeof SchoolTimeline === 'function' && h(SchoolTimeline, { sid: sid, admin: admin, sessions: props.sessions, onUpdate: props.onUpdate }),
@@ -43522,7 +43521,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v309';
+var FM_BUILD = 'v310';
 (function () {
   function stamp() {
     try {
