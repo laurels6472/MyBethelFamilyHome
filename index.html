@@ -13880,7 +13880,44 @@ var LS_SUBJECT_ACT = {
 function lsShortKey(s) { var m = /^.*?\.(\s|$)/.exec(s); return m ? m[0].trim() : s; }
 function lsVerseRef(u) { return u.verse || 'Prov 3:5-6'; }
 
+
+// ═══ MYKAH'S MATH (grade 4, Day 3 on): times tables, adding and subtracting up to 3-digit numbers. No division. Days 1-2 are left as they were. ═══
+function mkPlan(day) {
+  var p = Math.max(0, day - 3), c = p % 5, wk = Math.floor(p / 5), tIdx = wk * 2 + (c === 3 ? 1 : 0);
+  return { kind: ['tbl', 'add', 'sub', 'tbl', 'quiz'][c], c: c, wk: wk, tbl: 2 + (tIdx % 11), dig: wk < 2 ? 2 : 3 };
+}
+function mkTbl(r, t, back) { var m = back ? lsInt(r, 2, t) : t, b = lsInt(r, 0, 12); return r() < .5 ? { a: m, b: b, op: '×', ans: m * b } : { a: b, b: m, op: '×', ans: m * b }; }
+function mkAdd(r, dig) { var a, b; if (dig === 2) { a = lsInt(r, 10, 99); b = lsInt(r, 10, 99); } else { a = lsInt(r, 100, 899); b = lsInt(r, 10, 999 - a); } return { a: a, b: b, op: '+', ans: a + b }; }
+function mkSub(r, dig) { var a, b; if (dig === 2) { a = lsInt(r, 20, 99); b = lsInt(r, 10, a - 1); } else { a = lsInt(r, 200, 999); b = lsInt(r, 100, a - 1); } return { a: a, b: b, op: '−', ans: a - b }; }
+function mkSet(day, n, kind, salt) {
+  var P = mkPlan(day), r = lsRng(day * 733 + (salt || 0) + 17), out = [], seen = {}, g = 0;
+  var make = function (k, i) { if (k === 'tbl') return mkTbl(r, P.tbl, P.c === 3 || i >= Math.ceil(n / 2)); if (k === 'add') return mkAdd(r, P.dig); return mkSub(r, P.dig); };
+  var seq = []; for (var i = 0; i < n; i++) seq.push(kind === 'tbl' ? 'tbl' : kind === 'add' ? 'add' : kind === 'sub' ? 'sub' : ['tbl', 'add', 'sub', 'tbl', 'add', 'sub', 'tbl', 'add', 'sub', 'tbl'][i % 10]);
+  seq.forEach(function (k, i) { var q, key, tries = 0; do { q = make(k, i); key = q.op + (q.op === '−' ? q.a + ',' + q.b : Math.min(q.a, q.b) + ',' + Math.max(q.a, q.b)); } while (seen[key] && tries++ < 60); seen[key] = 1; out.push(q); });
+  return out;
+}
+function mkText(q) { return q.a + ' ' + q.op + ' ' + q.b; }
+function mykahMathLesson(day) {
+  var P = mkPlan(day), t = P.tbl, k = P.kind, items, focus, script, activity, short, long, name = 'Mykah';
+  var skip = []; for (var i = 1; i <= 12; i++) skip.push(t * i);
+  if (k === 'quiz') {
+    items = mkSet(day, 10, 'quiz', 99); focus = 'Weekly quiz — times tables, adding and subtracting — Assessment';
+    script = 'Today is the weekly math quiz. Tell Mykah it shows what he has learned this week, not how perfect he is.\nLet him take it alone and slowly. Use his fingers or a times-table chart only if he is stuck.\nCheck it together afterward. Celebrate every one he got right and re-practice any he missed.';
+  } else if (k === 'tbl') {
+    items = mkSet(day, 10, 'tbl', 5); focus = (P.c === 3 ? 'Times tables mix-up (2 to ' + t + ')' : 'The ' + t + ' times table') + ' — Learn & Practice';
+    script = 'Say it together: count by ' + t + 's out loud — ' + skip.join(', ') + '.\nShow him it is just adding ' + t + ' again and again: ' + t + ' × 3 means ' + t + ' + ' + t + ' + ' + t + ' = ' + (t * 3) + '.\nTip: any number × 0 is 0, and any number × 1 is itself. Practice the ' + t + 's with cards or a chart, then he does the problems.';
+  } else {
+    var w = k === 'add' ? 'Adding' : 'Subtracting', d3 = P.dig === 3 ? '3-digit' : '2-digit';
+    items = mkSet(day, 10, k, 5); focus = w + ' ' + d3 + ' numbers — Learn & Practice';
+    script = k === 'add' ? 'Write the numbers one under the other so the ones, tens' + (P.dig === 3 ? ' and hundreds' : '') + ' line up.\nAdd the ones first. If the answer is 10 or more, write the ones digit and carry the 1 to the tens.\nWork one problem together out loud: ' + mkText(items[0]) + ' = ' + items[0].ans + '. Then Mykah does the rest.' : 'Write the bigger number on top and line up the ones, tens' + (P.dig === 3 ? ' and hundreds' : '') + '.\nSubtract the ones first. If the top digit is smaller, borrow 1 from the next place (it becomes 10 more).\nWork one problem together out loud: ' + mkText(items[0]) + ' = ' + items[0].ans + '. Then Mykah does the rest. Check by adding the answer back.';
+  }
+  activity = name + ' solves these ' + items.length + ' problems and shows the steps:\n' + items.map(function (q, i) { return (i + 1) + '. ' + mkText(q); }).join('\n');
+  short = items.map(function (q, i) { return (i + 1) + '. ' + q.ans; }).join('   ');
+  long = 'Worked answers:\n' + items.map(function (q, i) { return (i + 1) + '. ' + mkText(q) + ' → ' + q.ans; }).join('\n') + '\nGrading: 90%+ mastered; 75-89% practice the missed ones again; below 75% re-teach the same skill tomorrow.';
+  return { focus: focus, script: script, activity: activity, answerKey: { short: short, long: long }, unit: 'Mykah — Times tables, adding and subtracting' };
+}
 function lsBuildLesson(subjectId, day, grade) {
+  if (subjectId === 'math' && +grade === 4 && day >= 3) return mykahMathLesson(day);
   var L = lsLocate(subjectId, day); if (!L) return null;
   var g = grade, name = LS_NAMES[g] || 'the student', u = L.unit, t = L.topic, key = L.key, v = lsVerseRef(u);
   var stageLabel = L.isTest ? 'Assessment' : L.isReview ? 'Review' : L.stage === 'intro' ? 'Introduce' : L.stage === 'apply' ? 'Apply' : L.stage === 'practice' ? 'Practice' : 'Learn & Practice';
@@ -42509,7 +42546,7 @@ function qaPairs(L) {
 }
 // returns [{q, a}, {q, a}] for one class on one school day (grade picks the wording: 5 and under is younger)
 function qaFor(sub, d, grade) {
-  try { var ov = (typeof QA_OVR !== 'undefined' && QA_OVR[d] && QA_OVR[d][sub]) || null; if (ov) { var g = grade || 8, tier = g >= 10 ? 'hi' : g >= 6 ? 'mid' : 'lo', pick = ov[tier] || (tier === 'lo' ? null : ov.hi) || (tier === 'lo' ? ov.mid || ov.hi : null); if (pick) return pick.slice(0, 2); } } catch (e) {}
+  try { var ov = (typeof QA_OVR !== 'undefined' && QA_OVR[d] && QA_OVR[d][sub] && !(sub === 'math' && (grade || 8) <= 5 && d >= 3)) || null; if (ov) ov = QA_OVR[d][sub]; if (ov) { var g = grade || 8, tier = g >= 10 ? 'hi' : g >= 6 ? 'mid' : 'lo', pick = ov[tier] || (tier === 'lo' ? null : ov.hi) || (tier === 'lo' ? ov.mid || ov.hi : null); if (pick) return pick.slice(0, 2); } } catch (e) {}
   var out = [], young = (grade || 8) <= 5, L = null, topic = '';
   try { L = QA_LESSON ? QA_LESSON(sub, d, grade || 8) : null; } catch (e) {}
   try { topic = typeof bcTopic === 'function' ? bcTopic(L) : ''; } catch (e) {}
@@ -42524,7 +42561,7 @@ function qaFor(sub, d, grade) {
   if (hand && sub !== 'math') out.push({ q: young ? hand.y : hand.o, a: hand.key || '' });
   if (sub === 'math') {
     var prs = qaPairs(L);
-    if (hand) out.push({ q: young ? hand.y : hand.o, a: hand.key || '' });
+    if (hand && !(young && d >= 3)) out.push({ q: young ? hand.y : hand.o, a: hand.key || '' });
     prs.forEach(function (p) { if (out.length < 2) out.push({ q: 'Math (' + topic + ') — solve and show your steps: ' + p.q, a: p.a }); });
   }
   var nm = { science: 'Science', math: 'Math', lang: 'Language arts', history: 'History', comp: 'Writing' }[sub] || sub;
@@ -43143,22 +43180,34 @@ function msKey(day, tier, grade, sub) {
 function mdRng(seed) { return function () { seed |= 0; seed = seed + 0x6D2B79F5 | 0; var t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function mdLevel(sid, grade) { if (sid === 'mykah') return 'lo'; if (sid === 'ashelyn') return 'mid'; if (sid === 'ryan' || sid === 'kayla') return 'hi'; var g = +grade || 8; return g <= 5 ? 'lo' : g <= 9 ? 'mid' : 'hi'; }
 var MD_KINDS = ['add', 'sub', 'mul', 'div', 'mix'], MD_NAMES = { add: 'Addition', sub: 'Subtraction', mul: 'Multiplication', div: 'Division', mix: 'Mixed facts' }, MD_WHO = { lo: 'Mykah (4th grade)', mid: 'Ashelyn (8th grade)', hi: 'Kayla and Ryan (11th and 12th grade)' };
-function mdKind(day, level) { var o = { lo: 0, mid: 2, hi: 2 }[level] || 0; return MD_KINDS[((day - 1) + o) % 5]; }
-function mdOne(kind, lv, r) {
+function mdKindOld(day, level) { var o = { lo: 0, mid: 2, hi: 2 }[level] || 0; return MD_KINDS[((day - 1) + o) % 5]; }
+function mdKind(day, level, legacy) { if (legacy) return mdKindOld(day, level); if (level === 'lo' && day >= 3) return ['mul', 'add', 'sub', 'mul', 'mix'][(day - 3) % 5]; var k = mdKindOld(day, level); return (day <= 60 && k === 'div') ? 'mul' : k; }
+function mdMykah(day) {
+  var P = mkPlan(day), k = mdKind(day, 'lo'), out = [];
+  if (k === 'mul') { var r0 = lsRng(day * 41 + 3), seen = {}, first = []; for (var b = 0; b <= 12; b++) first.push(b); for (var i = first.length - 1; i > 0; i--) { var j = lsInt(r0, 0, i), x = first[i]; first[i] = first[j]; first[j] = x; }
+    first.forEach(function (b) { var sw = r0() < .5; out.push({ a: sw ? b : P.tbl, b: sw ? P.tbl : b, op: '×', ans: P.tbl * b }); seen['x' + Math.min(P.tbl, b) + ',' + Math.max(P.tbl, b)] = 1; });
+    var g = 0; while (out.length < 25 && g++ < 500) { var m = lsInt(r0, 2, P.tbl), b2 = lsInt(r0, 0, 12), ky = 'x' + Math.min(m, b2) + ',' + Math.max(m, b2); if (seen[ky]) continue; seen[ky] = 1; out.push({ a: m, b: b2, op: '×', ans: m * b2 }); }
+    var pad = 0; while (out.length < 25) { var q0 = out[pad++ % 13]; out.push({ a: q0.b, b: q0.a, op: '×', ans: q0.ans }); }
+    return out; }
+  if (k === 'mix') return mkSet(day, 25, 'quiz', 7);
+  return mkSet(day, 25, k, 7);
+}
+function mdOne(kind, lv, r, nodiv) {
   var ri = function (a, b) { return a + Math.floor(r() * (b - a + 1)); }, a, b, q;
-  if (kind === 'mix') kind = ['add', 'sub', 'mul', 'div'][ri(0, 3)];
-  if (kind === 'add') { if (lv === 'lo') { a = ri(0, 12); b = ri(0, 12); } else if (lv === 'mid') { a = ri(10, 99); b = ri(10, 99); } else { a = ri(100, 999); b = ri(100, 999); } return { a: a, b: b, op: '+', ans: a + b }; }
+  if (kind === 'mix') kind = nodiv ? ['add', 'sub', 'mul'][ri(0, 2)] : ['add', 'sub', 'mul', 'div'][ri(0, 3)];
+  if (kind === 'add') { if (lv === 'lo') { a = ri(0, 12); b = ri(0, 12); } else if (lv === 'mid') { a = ri(10, 99); b = ri(10, 99); } else if (nodiv) { a = ri(100, 899); b = ri(100, 999 - a); } else { a = ri(100, 999); b = ri(100, 999); } return { a: a, b: b, op: '+', ans: a + b }; }
   if (kind === 'sub') { if (lv === 'lo') { a = ri(0, 20); b = ri(0, a); } else if (lv === 'mid') { a = ri(20, 99); b = ri(10, a); } else { a = ri(200, 999); b = ri(100, a); } return { a: a, b: b, op: '−', ans: a - b }; }
   if (kind === 'mul') { if (lv === 'lo') { a = ri(0, 12); b = ri(0, 12); } else if (lv === 'mid') { a = ri(2, 12); b = ri(2, 12); } else { a = ri(11, 19); b = ri(3, 19); } return { a: a, b: b, op: '×', ans: a * b }; }
   if (lv === 'lo') { b = ri(1, 12); q = ri(0, 12); } else if (lv === 'mid') { b = ri(2, 12); q = ri(2, 12); } else { b = ri(6, 19); q = ri(3, 19); }
   return { a: b * q, b: b, op: '÷', ans: q };
 }
-function mdProblemsOld(day, level) { var r = mdRng(day * 7919 + ({ lo: 1, mid: 2, hi: 3 }[level] || 1) * 104729), k = mdKind(day, level), out = []; for (var i = 0; i < 100; i++) out.push(mdOne(k, level, r)); return out; }
+function mdProblemsOld(day, level) { var r = mdRng(day * 7919 + ({ lo: 1, mid: 2, hi: 3 }[level] || 1) * 104729), k = mdKindOld(day, level), out = []; for (var i = 0; i < 100; i++) out.push(mdOne(k, level, r)); return out; }
 function mdProblems(day, level, legacy) {
   if (legacy) return mdProblemsOld(day, level);
+  if (level === 'lo' && day >= 3) return mdMykah(day);
   var r = mdRng(day * 7919 + ({ lo: 1, mid: 2, hi: 3 }[level] || 1) * 104729 + 55555), k = mdKind(day, level), out = [], seen = {}, cnt = {}, g = 0, cap = 5;
   while (out.length < 25 && g++ < 6000) {
-    var p = mdOne(k, level, r), op = p.op, key = (op === '+' || op === '×') ? op + Math.min(p.a, p.b) + ',' + Math.max(p.a, p.b) : op + p.a + ',' + p.b;
+    var p = mdOne(k, level, r, day <= 60), op = p.op, key = (op === '+' || op === '×') ? op + Math.min(p.a, p.b) + ',' + Math.max(p.a, p.b) : op + p.a + ',' + p.b;
     if (seen[key]) continue;
     var isSm = function (q) { return ((q.op === '×' || q.op === '÷') && (q.a <= 1 || q.b <= 1 || q.ans <= 1)) || (q.op === '+' && (q.a === 0 || q.b === 0)) || (q.op === '−' && (q.ans === 0 || q.b === 0)); };
     if (isSm(p) && out.filter(isSm).length >= 2) continue;
@@ -43192,7 +43241,7 @@ function mdPrint(day, level, who, key, legacy) {
   var P = mdProblems(day, level, legacy), col = 'hsl(' + mdHue(day) + ',40%,42%)', dl = ''; try { dl = schoolDayLabel(day, true); } catch (e) {}
   function page(k) {
     var cells = P.map(function (p) { return '<div class="c"><div>' + p.a + '</div><div>' + p.op + ' ' + p.b + '</div><div class="l"></div>' + (k ? '<div class="k">' + p.ans + '</div>' : '<div class="k">&nbsp;</div>') + '</div>'; }).join('');
-    return '<div class="pg"><div class="hd"><span class="t">' + MD_NAMES[mdKind(day, level)] + ' · Day ' + day + (dl ? ' · ' + dl : '') + '</span><span>' + (k ? '<b style="color:#c00">ANSWER KEY</b>' : 'Name: ' + who + '</span>') + '</div>' + (k ? '' : '<div class="tm">My time: ______ min ______ sec &nbsp;&nbsp; Start: ________ &nbsp; Stop: ________</div>') + '<div class="g">' + cells + '</div></div>';
+    return '<div class="pg"><div class="hd"><span class="t">' + MD_NAMES[mdKind(day, level, legacy)] + ' · Day ' + day + (dl ? ' · ' + dl : '') + '</span><span>' + (k ? '<b style="color:#c00">ANSWER KEY</b>' : 'Name: ' + who + '</span>') + '</div>' + (k ? '' : '<div class="tm">My time: ______ min ______ sec &nbsp;&nbsp; Start: ________ &nbsp; Stop: ________</div>') + '<div class="g">' + cells + '</div></div>';
   }
   var html = ('<!doctype html><html><head><meta charset="utf-8"><title>Day ' + day + ' math drill</title><style>body{font-family:Arial,sans-serif;margin:0;color:#111}.pg{page-break-after:always;padding:22px 28px;border-top:12px solid ' + col + '}.hd{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:4px;font-size:16px}.t{font-weight:900;color:' + col + '}.tm{margin:10px 0;font-size:15px;border:2px solid ' + col + ';padding:8px;border-radius:8px}.g{display:grid;grid-template-columns:repeat(10,1fr);gap:8px 4px;margin-top:10px}.c{text-align:right;font-size:17px;line-height:1.25;font-variant-numeric:tabular-nums}.l{border-top:2px solid #000;margin-top:1px}.k{color:#d00;font-size:17px;min-height:22px}</style></head><body>' + page(false) + (key ? page(true) : '') + '</body></html>');
   return fmPrintOverlay(html);
@@ -43209,13 +43258,13 @@ function MathDrill(props) {
   var legacy = legacyOf(savedA, rec);
   function markV() { if (!legacy && savedA.v !== 2) putA(kid + '/v', 2); }
   function setAns(i, v) { markV(); var n = Object.assign({}, lcS[0] || savedA.a || {}); n[i] = v; lcS[1](n); clearTimeout(tmr.current); tmr.current = setTimeout(function () { putA(kid + '/a', n); }, 700); }
-  function ansText(name) { var Pk = mdProblems(day, level, legacy); return 'Day ' + day + ' math drill (' + MD_NAMES[mdKind(day, level)] + ') — ' + name + '\nMy time: ' + (rec ? mdFmt(rec.secs) + ' (' + Math.floor(rec.secs / 60) + ' min ' + (rec.secs % 60) + ' sec)' : 'not saved yet') + '\n\n' + Pk.map(function (p, i) { var v = cur[i]; return (i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ' + (v === undefined || v === null ? '' : v); }).join('\n'); }
+  function ansText(name) { var Pk = mdProblems(day, level, legacy); return 'Day ' + day + ' math drill (' + MD_NAMES[mdKind(day, level, legacy)] + ') — ' + name + '\nMy time: ' + (rec ? mdFmt(rec.secs) + ' (' + Math.floor(rec.secs / 60) + ' min ' + (rec.secs % 60) + ' sec)' : 'not saved yet') + '\n\n' + Pk.map(function (p, i) { var v = cur[i]; return (i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ' + (v === undefined || v === null ? '' : v); }).join('\n'); }
   function submitCR() { markV(); var t = runAt ? base + (Date.now() - runAt) / 1000 : base; if (runAt) { eS[1](t); rS[1](0); } if (t > 0) put(kid, { secs: Math.round(t), ts: Date.now(), kind: mdKind(day, level) }); clearTimeout(tmr.current); putA(kid + '/a', cur); putA(kid + '/sub', Date.now()); var txt = ansText(ks ? ks.name : kid).replace(/My time: not saved yet/, t > 0 ? 'My time: ' + mdFmt(t) : 'My time: not saved yet'); crCopy(txt, function () { mS[1]('✅ Saved! Your math answers and your time are copied. In Classroom, open your Math assignment, paste, and turn it in.'); }, function () { mS[1]('✅ Saved in the app. Could not copy on this device — ask Mom.'); }); try { syncSet('school/homework/' + day + '/' + kid + '/math', { text: txt, secs: Math.round(t > 0 ? t : (rec ? rec.secs : 0)), ts: Date.now(), n: Object.keys(cur).length }); } catch (e) {} var u = crKidUrl(clo, kid); setTimeout(function () { try { window.open(u, '_blank', 'noopener'); } catch (e) {} }, 400); }
   function gradeKid(k) { var lv = mdLevel(k.id, k.grade), Pk = mdProblems(day, lv, legacyOf((AS[0] || {})[k.id], (DS[0] || {})[k.id])), a = ((AS[0] || {})[k.id] || {}).a || {}, ok = 0, ans = 0, wrong = []; Pk.forEach(function (p, i) { var v = a[i]; if (v !== undefined && v !== null && String(v).trim() !== '') { ans++; if (String(v).trim() === String(p.ans)) ok++; else wrong.push((i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ' + v + ' (should be ' + p.ans + ')'); } }); return { lv: lv, ok: ok, ans: ans, wrong: wrong, sub: ((AS[0] || {})[k.id] || {}).sub, secs: (((DS[0] || {})[k.id]) || {}).secs }; }
   function teacherReport() { return (typeof ssKids === 'function' ? ssKids() : []).filter(function (k) { return mdLevel(k.id, k.grade) === level; }).map(function (k) { var g = gradeKid(k); return k.name + ' — Day ' + day + ' drill: ' + g.ok + ' correct of ' + g.ans + ' answered' + (g.secs ? ' · time ' + mdFmt(g.secs) : '') + (g.wrong.length ? '\nMissed: ' + g.wrong.join('; ') : ''); }).join('\n\n'); }
   function postDrill() { var Pk = mdProblems(day, level); var body = 'Math drill — ' + MD_NAMES[mdKind(day, level)] + '. Open the app (Today → Math drill), type your answer in each box, time yourself, then press “Submit to Google Classroom”. Or do it here and type your answers and time.\n\n' + Pk.map(function (p, i) { return (i + 1) + ') ' + p.a + ' ' + p.op + ' ' + p.b + ' = ____'; }).join('\n'); window.open(crUrl('Day ' + day + ' Math Drill — ' + MD_WHO[level], body, 'assignment'), '_blank'); }
   React.useEffect(function () { if (!runAt) return; var iv = setInterval(function () { tk[1](function (x) { return x + 1; }); }, 250); return function () { clearInterval(iv); }; }, [runAt]);
-  var col = mdCol(day), P = mdProblems(day, level, legacy), el = base + (runAt ? (Date.now() - runAt) / 1000 : 0), kind = MD_NAMES[mdKind(day, level)];
+  var col = mdCol(day), P = mdProblems(day, level, legacy), el = base + (runAt ? (Date.now() - runAt) / 1000 : 0), kind = MD_NAMES[mdKind(day, level, legacy)];
   var btn = function (bg, fg, fn, t) { return h('button', { onClick: fn, style: { background: bg, color: fg, border: 'none', borderRadius: 12, padding: '10px 14px', fontWeight: 900, fontSize: 15, cursor: 'pointer', minHeight: 46 } }, t); };
   function start() { rS[1](Date.now()); }
   function stop() { var t = base + (Date.now() - runAt) / 1000; eS[1](t); rS[1](0); }
@@ -43521,7 +43570,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v310';
+var FM_BUILD = 'v312';
 (function () {
   function stamp() {
     try {
