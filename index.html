@@ -7844,6 +7844,7 @@ function Dashboard({
   }), tab === 'work' && workSub === 'school' && /*#__PURE__*/React.createElement("div", null,
     (isAdmin || isOwner) && typeof TakeAttendance === 'function' && /*#__PURE__*/React.createElement(TakeAttendance, { family: fam }),
     (isAdmin || isOwner) && typeof MathScoresPanel === 'function' && React.createElement(Fold, { id: 'mathscores', title: '🧮 Math drill scores & answers' }, React.createElement(MathScoresPanel, null)),
+     (isAdmin || isOwner) && typeof KidGmailPanel === 'function' && React.createElement(Fold, { id: 'kidgmail', title: '🔑 Each child’s Google Classroom account' }, React.createElement(KidGmailPanel, null)),
      React.createElement(Fold, { id: 'gradesatt', title: (isAdmin || isOwner) ? '📒 Grades, assignments & attendance report' : '📒 My grades' },
       typeof AssignmentGrades === 'function' && /*#__PURE__*/React.createElement(AssignmentGrades, { personId: effectiveId, isAdmin: isAdmin || isOwner, family: fam, addNotif: addNotif }),
       /*#__PURE__*/React.createElement(GradebookPanel, {personId: effectiveId, isAdmin: isAdmin || isLaurel, day: 1}),
@@ -43286,6 +43287,39 @@ function MathScoresPanel() {
     }),
     shown.length > 24 && h('div', { style: { marginTop: 8 } }, chip(false, function () { mS[1](!showAll); }, showAll ? 'Show fewer' : 'Show all ' + shown.length, 'more')));
 }
+// ═══ v322: a child's Google Classroom links always open in THAT child's Google account (set once by the teacher) ═══
+(function () {
+  try {
+    if (window._crAuthOn) return; window._crAuthOn = true;
+    function mails() { var m = window._kidGmail; if (!m) { try { m = {}; ['ryan', 'kayla', 'ashelyn', 'mykah'].forEach(function (k) { var v = syncGet('school/kidgmail/' + k); if (v) m[k] = v; }); } catch (e) { m = {}; } } return m || {}; }
+    window.crAuthFix = function (u) {
+      try {
+        if (typeof u !== 'string' || window._isAdminSession) return u;
+        var pid = window._currentPersonId, em = pid && mails()[pid];
+        if (!em || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return u;
+        if (!/^https:\/\/classroom\.google\.com(\/|\?|$)/.test(u) || /[?&]authuser=/.test(u)) return u;
+        return u + (u.indexOf('?') < 0 ? '?' : '&') + 'authuser=' + encodeURIComponent(em);
+      } catch (e) { return u; }
+    };
+    var ow = window.open;
+    window.open = function (u) { var a = Array.prototype.slice.call(arguments); if (typeof u === 'string') a[0] = window.crAuthFix(u); return ow.apply(window, a); };
+    document.addEventListener('click', function (e) { try { var a = e.target && e.target.closest ? e.target.closest('a[href]') : null; if (a && /^https:\/\/classroom\.google\.com/.test(a.href)) { var f = window.crAuthFix(a.href); if (f !== a.href) a.href = f; } } catch (x) {} }, true);
+    function sub() { try { if (typeof syncOn === 'function' && typeof db !== 'undefined' && db) { syncOn('school/kidgmail', function (v) { window._kidGmail = v || {}; }, true); return true; } } catch (e) {} return false; }
+    var tries = 0, iv = setInterval(function () { if (sub() || ++tries > 20) clearInterval(iv); }, 1500);
+  } catch (e) {}
+})();
+function KidGmailPanel() {
+  var h = React.createElement, D = fpDoc('school/kidgmail', {}), v = D[0] || {}, put = D[1], mS = React.useState('');
+  if (!window._isAdminSession) return null;
+  var kids = typeof ssKids === 'function' ? ssKids() : [];
+  return h('div', { style: { margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'rgba(66,133,244,.1)', border: '1px solid rgba(66,133,244,.45)' } },
+    h('div', { style: { color: '#c8d4f0', fontSize: 13, lineHeight: 1.5, marginBottom: 8 } }, 'Type each child’s Google Classroom sign-in email once. After that, every Classroom button opens in THEIR account (not yours) when that child is logged into the app, so they can save and turn in their work. Your own buttons are not changed.'),
+    kids.map(function (k) {
+      return h('div', { key: k.id, style: { marginBottom: 8 } }, h('div', { style: { color: '#fff', fontWeight: 800, fontSize: 14, marginBottom: 2 } }, k.name),
+        h('input', { key: k.id + (v[k.id] || ''), defaultValue: v[k.id] || '', type: 'email', inputMode: 'email', autoCapitalize: 'none', autoCorrect: 'off', placeholder: 'name@gmail.com', onBlur: function (e) { var x = e.target.value.trim().toLowerCase(); if (x && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x)) { mS[1]('That does not look like an email.'); return; } mS[1](''); if (x !== (v[k.id] || '')) put(k.id, x || null); }, style: { width: '100%', boxSizing: 'border-box', background: '#fff', color: '#000', border: '2px solid ' + (v[k.id] ? '#43A047' : 'rgba(255,255,255,.4)'), borderRadius: 8, padding: '8px 10px', fontSize: 15 } }));
+    }),
+    mS[0] && h('div', { style: { color: '#FFB74D', fontSize: 13 } }, mS[0]));
+}
 function mdNow() { try { if (!window._mdOffOn && typeof db !== 'undefined' && db) { window._mdOffOn = true; db.ref('.info/serverTimeOffset').on('value', function (sn) { window._mdOff = +sn.val() || 0; }); } } catch (e) {} return Date.now() + (window._mdOff || 0); }
 function MathDrill(props) {
   var h = React.createElement, day = props.day, admin = !!props.admin && !!window._isAdminSession, ks = (typeof ssKid === 'function' && props.sid) ? ssKid(props.sid) : null;
@@ -43629,7 +43663,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v321';
+var FM_BUILD = 'v322';
 (function () {
   function stamp() {
     try {
