@@ -40395,7 +40395,7 @@ function SchoolSimple(props) {
   var h = React.createElement, kids = ssKids(), admin = !!props.isAdmin;
   var rsS = ktUse('school/restart', null), rsv = rsS[0] || {}, restart = ((rsv.date === '2026-10-26' || rsv.date === '2026-10-21') && (+rsv.day || 12) === 12) ? { date: '2026-11-02', day: 20 } : { date: rsv.date || '2026-11-02', day: +rsv.day || 20 };
   var vdS = React.useState(null), viewDay = vdS[0], setViewDay = vdS[1], lockS = ktUse('school/pastlock', false);
-  var autoDay = (typeof ssQuizToday === 'function' && ssQuizToday()) || ssLessonDay(restart), day = viewDay != null && (admin || (autoDay && viewDay <= autoDay)) ? viewDay : autoDay, qDay = day || 0;
+  var autoDay = (typeof ssQuizToday === 'function' && ssQuizToday()) || ssLessonDay(restart), day = viewDay != null && (admin || (autoDay && viewDay <= Math.max(autoDay, 64))) ? viewDay : autoDay, qDay = day || 0;
   var stS = React.useState(false), setOpenSet = stS[0], setSetOpen = stS[1];
   var selS = React.useState(function () { if (admin) return 'teacher'; return (kids.filter(function (k) { return k.id === props.personId; })[0] || kids[0] || {}).id; }), sel = selS[0], setSel = selS[1];
   var teacherMode = admin && sel === 'teacher', allMode = admin && sel === 'all', single = !teacherMode && !allMode, sid = admin ? ((teacherMode || allMode) ? (kids[0] || {}).id : sel) : props.personId, st = ssKid(sid);
@@ -43291,22 +43291,26 @@ function MathScoresPanel() {
       h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))', gap: 4 } }, KP.map(function (q, i) { return h('div', { key: i, style: { background: 'rgba(0,0,0,.25)', borderRadius: 8, padding: '5px 7px', color: '#fff', fontSize: 14, fontWeight: 700 } }, (i + 1) + ') ' + q.a + ' ' + q.op + ' ' + q.b + ' = ', h('span', { style: { color: '#FFEB3B', fontWeight: 900 } }, q.ans)); })));
   }
   if (tab === 'keys') return h('div', { style: { margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'rgba(255,213,79,.08)', border: '1px solid rgba(255,213,79,.4)' } }, h('div', { style: { display: 'flex', gap: 6, marginBottom: 10 } }, tabBtn('scores', '📊 Scores'), tabBtn('keys', '🔑 Answer keys 1–180')), keyView);
+  var rowMap = {}; rows.forEach(function (r) { rowMap[r.key] = r; });
+  var maxDay = showAll ? 180 : Math.max(64, rows.length ? Math.max.apply(null, rows.map(function (r) { return r.day; })) : 64), dayList = []; for (var dn = 1; dn <= maxDay; dn++) dayList.push(dn);
+  var selRow = openKey ? rowMap[openKey] : null, cols = kids.slice(0, 4), gridCols = '46px repeat(' + Math.max(1, cols.length) + ',1fr)';
+  var cellOf = function (d, k) {
+    var r = rowMap[d + '_' + k.id], on = openKey === d + '_' + k.id;
+    var txt = !r ? '—' : r.score + (r.sub ? ' ✅' : r.live ? ' ⏱' : r.answered < r.n ? ' …' : ' ⏳'), col = !r ? 'rgba(255,255,255,.35)' : r.score >= 90 ? '#9BE7B5' : r.score >= 70 ? '#FFE082' : '#FFB4AB';
+    return h('div', { key: d + k.id, onClick: r ? function () { oS[1](on ? null : d + '_' + k.id); } : undefined, style: { textAlign: 'center', padding: '7px 2px', borderRadius: 8, background: on ? 'rgba(157,189,240,.35)' : 'rgba(0,0,0,.22)', color: col, fontWeight: 800, fontSize: 14, cursor: r ? 'pointer' : 'default' } }, txt);
+  };
   return h('div', { style: { margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'rgba(255,213,79,.08)', border: '1px solid rgba(255,213,79,.4)' } },
     h('div', { style: { display: 'flex', gap: 6, marginBottom: 10 } }, tabBtn('scores', '📊 Scores'), tabBtn('keys', '🔑 Answer keys 1–180')),
-    h('div', { style: { color: '#F2E0A0', fontSize: 13, marginBottom: 8, lineHeight: 1.45 } }, 'Teacher only. Scores and answers fill in by themselves as the children work. Tap a row to see every answer.'),
-    h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 } }, chip(kf === 'all', function () { kS[1]('all'); }, 'Everyone', 'all'), kids.map(function (k) { var sm = sums[k.id]; return chip(kf === k.id, function () { kS[1](k.id); }, k.name + (sm ? ' · avg ' + Math.round(sm.tot / sm.n) : ''), k.id); })),
-    !shown.length && h('div', { style: { color: '#fff', fontSize: 14 } }, 'No math drill work yet.'),
-    list.map(function (r) {
-      var open = openKey === r.key;
-      return h('div', { key: r.key, style: { borderTop: '1px solid rgba(255,255,255,.12)', padding: '6px 0' } },
-        h('div', { onClick: function () { oS[1](open ? null : r.key); }, style: { cursor: 'pointer', color: '#fff', fontSize: 14, lineHeight: 1.5 } },
-          h('b', null, (open ? '▲ ' : '▼ ') + 'Day ' + r.day + ' · ' + r.kid.name), ' — ', h('b', { style: { color: r.score >= 90 ? '#9BE7B5' : r.score >= 70 ? '#FFE082' : '#FFB4AB' } }, r.score + ' / 100'),
-          ' · ' + r.ok + ' right of ' + r.n + (r.answered < r.n ? ' (' + (r.n - r.answered) + ' blank)' : '') + (r.secs ? ' · ⏱ ' + mdFmt(r.secs) : '') + (r.live ? ' · ⏱ working now ' + mdFmt(r.live) : '') + (r.sub ? ' · ✅ submitted' : ' · ⏳ not submitted')),
-        open && h('div', { style: { marginTop: 6 } },
-          !r.tracked && h('div', { style: { color: '#c8d4f0', fontSize: 12, marginBottom: 4 } }, 'Done before tries were counted, so the score is just right answers out of ' + r.n + '.'),
-          h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 4 } }, r.items.map(function (it) { return h('div', { key: it.n, style: { background: it.st === 'ok' ? 'rgba(76,175,80,.25)' : it.st === 'bad' ? 'rgba(229,57,53,.3)' : 'rgba(255,255,255,.08)', borderRadius: 8, padding: '4px 6px', color: '#fff', fontSize: 13 } }, it.n + ') ' + it.txt + ' = ' + (it.v || '—'), it.st === 'ok' ? ' ✓' : '', it.st === 'bad' ? ' ✗ (' + it.ans + ')' : '', it.tries ? ' · ' + it.tries + (it.tries > 1 ? ' tries' : ' try') : ''); }))));
-    }),
-    shown.length > 24 && h('div', { style: { marginTop: 8 } }, chip(false, function () { mS[1](!showAll); }, showAll ? 'Show fewer' : 'Show all ' + shown.length, 'more')));
+    h('div', { style: { color: '#F2E0A0', fontSize: 13, marginBottom: 8, lineHeight: 1.45 } }, 'Teacher only. Every day is listed. A score fills in by itself as a child works: ✅ submitted · ⏳ answered, not submitted · … still working · ⏱ working right now · — not started. Tap a score to see every answer.'),
+    selRow && h('div', { style: { margin: '0 0 10px', padding: 10, borderRadius: 12, background: 'rgba(0,0,0,.3)', border: '1px solid rgba(157,189,240,.6)' } },
+      h('div', { onClick: function () { oS[1](null); }, style: { color: '#fff', fontSize: 14, lineHeight: 1.5, cursor: 'pointer' } },
+        h('b', null, '▲ Day ' + selRow.day + ' · ' + selRow.kid.name), ' — ', h('b', { style: { color: selRow.score >= 90 ? '#9BE7B5' : selRow.score >= 70 ? '#FFE082' : '#FFB4AB' } }, selRow.score + ' / 100'),
+        ' · ' + selRow.ok + ' right of ' + selRow.n + (selRow.answered < selRow.n ? ' (' + (selRow.n - selRow.answered) + ' blank)' : '') + (selRow.secs ? ' · ⏱ ' + mdFmt(selRow.secs) : '') + (selRow.live ? ' · ⏱ working now ' + mdFmt(selRow.live) : '') + (selRow.sub ? ' · ✅ submitted' : ' · ⏳ not submitted')),
+      !selRow.tracked && h('div', { style: { color: '#c8d4f0', fontSize: 12, margin: '4px 0' } }, 'Done before tries were counted, so the score is just right answers out of ' + selRow.n + '.'),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 4, marginTop: 6 } }, selRow.items.map(function (it) { return h('div', { key: it.n, style: { background: it.st === 'ok' ? 'rgba(76,175,80,.25)' : it.st === 'bad' ? 'rgba(229,57,53,.3)' : 'rgba(255,255,255,.08)', borderRadius: 8, padding: '4px 6px', color: '#fff', fontSize: 13 } }, it.n + ') ' + it.txt + ' = ' + (it.v || '—'), it.st === 'ok' ? ' ✓' : '', it.st === 'bad' ? ' ✗ (' + it.ans + ')' : '', it.tries ? ' · ' + it.tries + (it.tries > 1 ? ' tries' : ' try') : ''); }))),
+    h('div', { style: { display: 'grid', gridTemplateColumns: gridCols, gap: 3, marginBottom: 3 } }, h('div', { key: 'hd', style: { color: '#c8d4f0', fontSize: 12, fontWeight: 800, padding: '4px 0' } }, 'Day'), cols.map(function (k) { var sm = sums[k.id]; return h('div', { key: 'h' + k.id, style: { textAlign: 'center', color: '#fff', fontSize: 13, fontWeight: 900 } }, k.name, h('div', { style: { fontSize: 11, color: '#c8d4f0', fontWeight: 700 } }, sm ? 'avg ' + Math.round(sm.tot / sm.n) : 'avg —')); })),
+    h('div', { style: { display: 'grid', gridTemplateColumns: gridCols, gap: 3 } }, dayList.map(function (d) { return [h('div', { key: 'd' + d, style: { color: '#fff', fontWeight: 900, fontSize: 14, padding: '7px 0' } }, d)].concat(cols.map(function (k) { return cellOf(d, k); })); }).reduce(function (acc, x) { return acc.concat(x); }, [])),
+    h('div', { style: { marginTop: 8 } }, chip(false, function () { mS[1](!showAll); }, showAll ? 'Show Days 1–64 only' : 'Show Days 65–180', 'more')));
 }
 // ═══ v322: a child's Google Classroom links always open in THAT child's Google account (set once by the teacher) ═══
 (function () {
@@ -43684,7 +43688,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v324';
+var FM_BUILD = 'v325';
 (function () {
   function stamp() {
     try {
