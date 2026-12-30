@@ -34499,7 +34499,7 @@ function TeacherManualIn(props) {
     })),
     !have && !MSD && h('div', { style: { background: 'rgba(255,152,0,.15)', border: '1px solid rgba(255,152,0,.5)', borderRadius: 12, padding: 10, marginBottom: 10, fontSize: 13, color: '#FFE0B2', lineHeight: 1.5 } }, 'This day is not written out in your Teacher Lectures document yet, so you are seeing the app’s general outline. Ask me and I can write a full word-for-word script for it.'),
     typeof KidReadAlong === 'function' && h(KidReadAlong, { key: 'kra' + day, day: day, big: big, admin: true }),
-    day <= 24 && h(MathDrill, { key: 'md' + day, day: day, admin: true }),
+    h(MathDrill, { key: 'md' + day, day: day, admin: true }),
     typeof MeetingPrepAdmin === 'function' && h(MeetingPrepAdmin, { key: 'mwba' }),
     day <= 24 && h(MealPrepAdmin, { key: 'mpa' + day, day: day }),
     day <= 24 && h(WorkbookPage, { key: 'wb' + day, day: day, admin: true }),
@@ -43663,7 +43663,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v322';
+var FM_BUILD = 'v323';
 (function () {
   function stamp() {
     try {
