@@ -43252,7 +43252,7 @@ function mdPrint(day, level, who, key, legacy) {
   return fmPrintOverlay(html);
 }
 function MathScoresPanel() {
-  var h = React.createElement, kS = React.useState('all'), kf = kS[0], oS = React.useState(null), openKey = oS[0], mS = React.useState(false), showAll = mS[0];
+  var h = React.createElement, kS = React.useState('all'), kf = kS[0], oS = React.useState(null), openKey = oS[0], mS = React.useState(false), showAll = mS[0], tS = React.useState('scores'), tab = tS[0], kdS = React.useState(0), kkS = React.useState('ryan');
   var DS = fpDoc('school/drill', {}), AS = fpDoc('school/drillans', {}), LS = fpDoc('school/drilllive', {});
   if (!window._isAdminSession) return null;
   var kids = typeof ssKids === 'function' ? ssKids() : [], D = DS[0] || {}, A = AS[0] || {}, L = LS[0] || {}, days = {};
@@ -43271,7 +43271,28 @@ function MathScoresPanel() {
   });
   var shown = rows.filter(function (r) { return kf === 'all' || r.kid.id === kf; }), list = showAll ? shown : shown.slice(0, 24);
   var chip = function (on, fn, t, key) { return h('button', { key: key, onClick: fn, style: { background: on ? '#9DBDF0' : 'rgba(255,255,255,.12)', color: on ? '#111' : '#fff', border: 'none', borderRadius: 14, padding: '7px 12px', fontWeight: 800, fontSize: 13, cursor: 'pointer' } }, t); };
+  var tabBtn = function (id, t) { return h('button', { key: id, onClick: function () { tS[1](id); }, style: { flex: 1, background: tab === id ? '#F2E0A0' : 'rgba(255,255,255,.12)', color: tab === id ? '#111' : '#fff', border: 'none', borderRadius: 12, padding: '10px 8px', fontWeight: 900, fontSize: 14, cursor: 'pointer' } }, t); };
+  var latest = rows.length ? rows[0].day : 1, kday = kdS[0] || latest, kkid = kkS[0], kk = kids.filter(function (k) { return k.id === kkid; })[0] || kids[0];
+  var keyView = null;
+  if (tab === 'keys' && kk) {
+    var kan = (A[kday] || {})[kk.id], krec = (D[kday] || {})[kk.id], klegacy = !!(((kan && kan.a && Object.keys(kan.a).length) || krec) && !(kan && kan.v === 2)), klv = mdLevel(kk.id, kk.grade), KP = mdProblems(kday, klv, klegacy);
+    var keyText = 'Day ' + kday + ' math drill — ' + kk.name + ' — ANSWER KEY (teacher only)\n' + KP.map(function (q, i) { return (i + 1) + ') ' + q.a + ' ' + q.op + ' ' + q.b + ' = ' + q.ans; }).join('\n');
+    var days180 = []; for (var dd = 1; dd <= 180; dd++) days180.push(dd);
+    keyView = h('div', null,
+      h('div', { style: { color: '#F2E0A0', fontSize: 13, marginBottom: 8, lineHeight: 1.45 } }, 'Teacher only. The answer key for every math drill, Day 1 to Day 180, whether or not the child has done it yet.'),
+      h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 } }, kids.map(function (k) { return chip(kk.id === k.id, function () { kkS[1](k.id); }, k.name, 'k' + k.id); })),
+      h('select', { value: kday, onChange: function (e) { kdS[1](+e.target.value); }, style: { width: '100%', boxSizing: 'border-box', background: '#fff', color: '#000', border: '2px solid #F2E0A0', borderRadius: 10, padding: '10px', fontSize: 16, fontWeight: 800, marginBottom: 8 } }, days180.map(function (d) { return h('option', { key: d, value: d }, 'Day ' + d + (D[d] && D[d][kk.id] ? '  ✅ done' : '')); })),
+      h('div', { style: { display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' } },
+        chip(false, function () { kdS[1](Math.max(1, kday - 1)); }, '◀ Day ' + Math.max(1, kday - 1), 'prev'),
+        chip(false, function () { kdS[1](Math.min(180, kday + 1)); }, 'Day ' + Math.min(180, kday + 1) + ' ▶', 'next'),
+        chip(false, function () { try { mdPrint(kday, klv, kk.name, true, klegacy); } catch (e) {} }, '🖨 Print with key', 'print'),
+        chip(false, function () { try { navigator.clipboard.writeText(keyText); } catch (e) {} }, '📋 Copy key', 'copy')),
+      h('div', { style: { color: '#fff', fontWeight: 900, fontSize: 15, marginBottom: 6 } }, 'Day ' + kday + ' · ' + kk.name + ' · ' + MD_NAMES[mdKind(kday, klv, klegacy)]),
+      h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(130px,1fr))', gap: 4 } }, KP.map(function (q, i) { return h('div', { key: i, style: { background: 'rgba(0,0,0,.25)', borderRadius: 8, padding: '5px 7px', color: '#fff', fontSize: 14, fontWeight: 700 } }, (i + 1) + ') ' + q.a + ' ' + q.op + ' ' + q.b + ' = ', h('span', { style: { color: '#FFEB3B', fontWeight: 900 } }, q.ans)); })));
+  }
+  if (tab === 'keys') return h('div', { style: { margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'rgba(255,213,79,.08)', border: '1px solid rgba(255,213,79,.4)' } }, h('div', { style: { display: 'flex', gap: 6, marginBottom: 10 } }, tabBtn('scores', '📊 Scores'), tabBtn('keys', '🔑 Answer keys 1–180')), keyView);
   return h('div', { style: { margin: '0 0 12px', padding: 12, borderRadius: 14, background: 'rgba(255,213,79,.08)', border: '1px solid rgba(255,213,79,.4)' } },
+    h('div', { style: { display: 'flex', gap: 6, marginBottom: 10 } }, tabBtn('scores', '📊 Scores'), tabBtn('keys', '🔑 Answer keys 1–180')),
     h('div', { style: { color: '#F2E0A0', fontSize: 13, marginBottom: 8, lineHeight: 1.45 } }, 'Teacher only. Scores and answers fill in by themselves as the children work. Tap a row to see every answer.'),
     h('div', { style: { display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 } }, chip(kf === 'all', function () { kS[1]('all'); }, 'Everyone', 'all'), kids.map(function (k) { var sm = sums[k.id]; return chip(kf === k.id, function () { kS[1](k.id); }, k.name + (sm ? ' · avg ' + Math.round(sm.tot / sm.n) : ''), k.id); })),
     !shown.length && h('div', { style: { color: '#fff', fontSize: 14 } }, 'No math drill work yet.'),
@@ -43663,7 +43684,7 @@ function ClockStyleCard() {
 </script>
 <script>
 // ═══ BUILD STAMP + "new version available" check (vanilla, no React) ═══
-var FM_BUILD = 'v323';
+var FM_BUILD = 'v324';
 (function () {
   function stamp() {
     try {
